@@ -141,8 +141,19 @@ let importStats = {
     failed: {
         outsideDate: 0,
         noPromo: 0
-    }
+    },
+    duplicates: 0
 };
+
+const PROMO_PRIORITY = [
+    '60%', '55%', '2x1', '50%', '45%', '2da80', '40%', '2da70', '35%', '3x2',
+    '2da60', '30%', '2da50', '25%', '4x3', '20%', '15%', '10%'
+];
+
+function getPromoPriority(promo) {
+    const index = PROMO_PRIORITY.indexOf(promo);
+    return index === -1 ? PROMO_PRIORITY.length : index;
+}
 
 document.addEventListener('DOMContentLoaded', function() {
     updateCurrentDate();
@@ -184,7 +195,8 @@ function handleFileUpload(event) {
             failed: {
                 outsideDate: 0,
                 noPromo: 0
-            }
+            },
+            duplicates: 0
         };
     };
     
@@ -244,7 +256,7 @@ async function analyzeFile() {
     const currentDate = parseInt(document.getElementById('currentDate').textContent);
     
     let progress = 0;
-    const results = [];
+    const skuMap = new Map(); // Map to track duplicates
     
     for (let sheetName of workbook.SheetNames) {
         const sheet = workbook.Sheets[sheetName];
@@ -256,16 +268,25 @@ async function analyzeFile() {
             const row = data[i];
             const startDate = parseInt(row['D'] || '0');
             const endDate = parseInt(row['E'] || '0');
-            const promoValue = row['U'];
+            const sku = row['H'];
+            const promoValue = transformPromoValue(row['U']);
             
             if (currentDate >= startDate && currentDate <= endDate) {
                 if (promoValue) {
-                    results.push({
-                        sku: row['H'],
-                        promociones: transformPromoValue(promoValue)
-                    });
-                    importStats.successful.bySheet[sheetName]++;
-                    importStats.successful.total++;
+                    if (skuMap.has(sku)) {
+                        // Compare priorities for duplicates
+                        const existingPriority = getPromoPriority(skuMap.get(sku).promociones);
+                        const newPriority = getPromoPriority(promoValue);
+                        
+                        if (newPriority < existingPriority) { // Lower index = higher priority
+                            skuMap.set(sku, { sku, promociones: promoValue });
+                            importStats.duplicates++;
+                        }
+                    } else {
+                        skuMap.set(sku, { sku, promociones: promoValue });
+                        importStats.successful.bySheet[sheetName]++;
+                        importStats.successful.total++;
+                    }
                 } else {
                     importStats.failed.noPromo++;
                 }
@@ -279,6 +300,9 @@ async function analyzeFile() {
             await new Promise(resolve => setTimeout(resolve, 10));
         }
     }
+    
+    // Convert map to array and sort by SKU
+    const results = Array.from(skuMap.values()).sort((a, b) => a.sku.localeCompare(b.sku));
     
     results.forEach(result => {
         const tr = document.createElement('tr');
@@ -322,6 +346,7 @@ function showReport() {
         <div class="report-section">
             <h3>Successful Imports</h3>
             <p>Total matches: ${importStats.successful.total}</p>
+            <p>Duplicated SKUs found: ${importStats.duplicates}</p>
             <h4>Matches by Sheet:</h4>
             <ul>
     `;
