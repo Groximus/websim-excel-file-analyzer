@@ -36,19 +36,19 @@ body {
     transition: all 0.3s ease;
 }
 
-@keyframes glowGreen {
-    0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4); }
-    70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
-}
-
-.button.glow {
-    animation: glowGreen 1s ease-in-out;
-}
-
 .button:disabled {
     background-color: #cccccc;
     cursor: not-allowed;
+}
+
+.button.glow {
+    animation: glowAnimation 1s ease-in-out;
+}
+
+@keyframes glowAnimation {
+    0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+    50% { box-shadow: 0 0 20px 10px rgba(76, 175, 80, 0.7); }
+    100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
 }
 
 .progress-container {
@@ -136,75 +136,13 @@ th {
 let importStats = {
     successful: {
         total: 0,
-        bySheet: {},
-        duplicates: 0
+        bySheet: {}
     },
     failed: {
         outsideDate: 0,
         noPromo: 0
     }
 };
-
-const promoRules = {
-    "10% Dto.": "10%",
-    "15% Dto.": "15%",
-    "20% Dto.": "20%",
-    "25% Dto.": "25%",
-    "30% Dto.": "30%",
-    "35% Dto.": "35%",
-    "40% Dto.": "40%",
-    "45% Dto.": "45%",
-    "50% Dto.": "50%",
-    "55% Dto.": "55%",
-    "60% Dto.": "60%",
-    
-    "0.1": "10%",
-    "0.15": "15%",
-    "0.2": "20%",
-    "0.25": "25%",
-    "0.3": "30%",
-    "0.35": "35%",
-    "0.4": "40%",
-    "0.45": "45%",
-    "0.5": "50%",
-    "0.55": "55%",
-    "0.6": "60%",
-    
-    "2da al 70%": "2da70",
-    "2da al 60%": "2da60",
-    "2da al 50%": "2da50",
-    "2da al 80%": "2da80"
-};
-
-const promoPriority = {
-    "60%": 18,
-    "55%": 17,
-    "2x1": 16,
-    "50%": 15,
-    "45%": 14,
-    "2da80": 13,
-    "40%": 12,
-    "2da70": 11,
-    "35%": 10,
-    "3x2": 9,
-    "2da60": 8,
-    "30%": 7,
-    "2da50": 6,
-    "25%": 5,
-    "4x3": 4,
-    "20%": 3,
-    "15%": 2,
-    "10%": 1
-};
-
-function getPromoPriority(promo) {
-    return promoPriority[promo] || 0;
-}
-
-function convertPromoValue(value) {
-    if (!value) return value;
-    return promoRules[value] || value;
-}
 
 document.addEventListener('DOMContentLoaded', function() {
     updateCurrentDate();
@@ -241,8 +179,7 @@ function handleFileUpload(event) {
         importStats = {
             successful: {
                 total: 0,
-                bySheet: {},
-                duplicates: 0
+                bySheet: {}
             },
             failed: {
                 outsideDate: 0,
@@ -252,6 +189,43 @@ function handleFileUpload(event) {
     };
     
     reader.readAsArrayBuffer(file);
+}
+
+function transformPromoValue(value) {
+    if (!value) return '';
+    
+    const rules = {
+        '10% Dto.': '10%',
+        '15% Dto.': '15%',
+        '20% Dto.': '20%',
+        '25% Dto.': '25%',
+        '30% Dto.': '30%',
+        '35% Dto.': '35%',
+        '40% Dto.': '40%',
+        '45% Dto.': '45%',
+        '50% Dto.': '50%',
+        '55% Dto.': '55%',
+        '60% Dto.': '60%',
+        
+        '0.1': '10%',
+        '0.15': '15%',
+        '0.2': '20%',
+        '0.25': '25%',
+        '0.3': '30%',
+        '0.35': '35%',
+        '0.4': '40%',
+        '0.45': '45%',
+        '0.5': '50%',
+        '0.55': '55%',
+        '0.6': '60%',
+        
+        '2da al 70%': '2da70',
+        '2da al 60%': '2da60',
+        '2da al 50%': '2da50',
+        '2da al 80%': '2da80'
+    };
+    
+    return rules[value] || value;
 }
 
 async function analyzeFile() {
@@ -270,7 +244,7 @@ async function analyzeFile() {
     const currentDate = parseInt(document.getElementById('currentDate').textContent);
     
     let progress = 0;
-    let skuMap = new Map(); // Map to store SKUs and their promos
+    const results = [];
     
     for (let sheetName of workbook.SheetNames) {
         const sheet = workbook.Sheets[sheetName];
@@ -282,25 +256,18 @@ async function analyzeFile() {
             const row = data[i];
             const startDate = parseInt(row['D'] || '0');
             const endDate = parseInt(row['E'] || '0');
+            const promoValue = row['U'];
             
             if (currentDate >= startDate && currentDate <= endDate) {
-                if (!row['U']) {
-                    importStats.failed.noPromo++;
-                    continue;
-                }
-                
-                const sku = row['H'];
-                const promo = convertPromoValue(row['U']);
-                
-                if (skuMap.has(sku)) {
-                    importStats.successful.duplicates++;
-                    const existingPromo = skuMap.get(sku);
-                    if (getPromoPriority(promo) > getPromoPriority(existingPromo)) {
-                        skuMap.set(sku, promo);
-                    }
-                } else {
-                    skuMap.set(sku, promo);
+                if (promoValue) {
+                    results.push({
+                        sku: row['H'],
+                        promociones: transformPromoValue(promoValue)
+                    });
                     importStats.successful.bySheet[sheetName]++;
+                    importStats.successful.total++;
+                } else {
+                    importStats.failed.noPromo++;
                 }
             } else {
                 importStats.failed.outsideDate++;
@@ -313,19 +280,14 @@ async function analyzeFile() {
         }
     }
     
-    importStats.successful.total = skuMap.size;
-    
-    // Convert map to array and sort by SKU
-    Array.from(skuMap.entries())
-        .sort((a, b) => a[0].localeCompare(b[0]))
-        .forEach(([sku, promo]) => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${sku || ''}</td>
-                <td>${promo || ''}</td>
-            `;
-            tbody.appendChild(tr);
-        });
+    results.forEach(result => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${result.sku || ''}</td>
+            <td>${result.promociones || ''}</td>
+        `;
+        tbody.appendChild(tr);
+    });
     
     progressContainer.style.display = 'none';
     resultsContainer.style.display = 'block';
@@ -360,7 +322,6 @@ function showReport() {
         <div class="report-section">
             <h3>Successful Imports</h3>
             <p>Total matches: ${importStats.successful.total}</p>
-            <p>Duplicated SKUs found: ${importStats.successful.duplicates}</p>
             <h4>Matches by Sheet:</h4>
             <ul>
     `;
