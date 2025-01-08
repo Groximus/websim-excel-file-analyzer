@@ -198,8 +198,17 @@ async function analyzeFile() {
     let progress = 0;
     const results = [];
     
-    // Process each sheet
+    // Process each visible sheet
     for (let sheetName of workbook.SheetNames) {
+        // Check if sheet is hidden
+        const isHidden = workbook.Workbook && 
+                        workbook.Workbook.Sheets && 
+                        workbook.Workbook.Sheets[sheetName] && 
+                        workbook.Workbook.Sheets[sheetName].Hidden;
+        
+        // Skip if sheet is hidden
+        if (isHidden) continue;
+        
         const sheet = workbook.Sheets[sheetName];
         const data = XLSX.utils.sheet_to_json(sheet, {header: 'A'});
         
