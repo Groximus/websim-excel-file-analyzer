@@ -369,7 +369,7 @@ function copyResults() {
   const rows = Array.from(resultsTable.querySelectorAll('tr'));
   let copyText = '';
   rows.forEach(row => {
-    const cells = Array.from(row.querySelectorAll('td'));
+    const cells = Array.from(row.querySelectorAll('th, td'));
     copyText += cells.map(cell => cell.textContent).join('\t') + '\n';
   });
   navigator.clipboard.writeText(copyText).then(() => {
@@ -391,26 +391,26 @@ function eliminateDuplicates() {
   rows.forEach(row => {
     const sku = row.cells[0].textContent;
     const promo = row.cells[1].textContent;
-    const promo_comunidad = row.cells[2].textContent;
+    const promoComunidad = row.cells[2].textContent;
     if (skuMap.has(sku)) {
       importStats.duplicates++;
-      const [existingPromo, existingPromoCommunity] = skuMap.get(sku);
+      const [existingPromo, existingPromoComunidad] = skuMap.get(sku);
       const existingPriority = promoPriority[existingPromo] || 0;
       const newPriority = promoPriority[promo] || 0;
       if (newPriority > existingPriority) {
-        skuMap.set(sku, [promo, promo_comunidad]);
+        skuMap.set(sku, [promo, promoComunidad]);
       }
     } else {
-      skuMap.set(sku, [promo, promo_comunidad]);
+      skuMap.set(sku, [promo, promoComunidad]);
     }
   });
   tbody.innerHTML = '';
-  skuMap.forEach(([promo, promo_comunidad], sku) => {
+  skuMap.forEach(([promo, promoComunidad], sku) => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
             <td>${sku}</td>
             <td>${promo}</td>
-            <td>${promo_comunidad}</td>
+            <td>${promoComunidad}</td>
         `;
     tbody.appendChild(tr);
   });
