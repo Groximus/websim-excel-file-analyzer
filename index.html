@@ -81,12 +81,68 @@ th {
     background-color: #4CAF50;
     color: white;
 }
+
+.float-button {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    z-index: 1001;
+}
+
+.modal-content {
+    background-color: white;
+    margin: 50px auto;
+    padding: 20px;
+    width: 80%;
+    max-width: 600px;
+    border-radius: 8px;
+    position: relative;
+}
+
+.report-section {
+    margin-bottom: 20px;
+}
+
+.report-section h3 {
+    color: #4CAF50;
+    border-bottom: 2px solid #4CAF50;
+    padding-bottom: 5px;
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
+let importStats = {
+    successful: {
+        total: 0,
+        bySheet: {}
+    },
+    failed: {
+        outsideDate: 0
+    }
+};
+
 document.addEventListener('DOMContentLoaded', function() {
     updateCurrentDate();
     setInterval(updateCurrentDate, 1000);
+    
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+        const modal = document.getElementById('reportModal');
+        if (event.target === modal) {
+            modal.style.display = "none";
+        }
+    }
 });
 
 function updateCurrentDate() {
@@ -108,6 +164,17 @@ function handleFileUpload(event) {
         const data = new Uint8Array(e.target.result);
         workbook = XLSX.read(data, {type: 'array'});
         document.getElementById('analyzeBtn').disabled = false;
+        
+        // Reset import stats
+        importStats = {
+            successful: {
+                total: 0,
+                bySheet: {}
+            },
+            failed: {
+                outsideDate: 0
+            }
+        };
     };
     
     reader.readAsArrayBuffer(file);
@@ -126,31 +193,39 @@ async function analyzeFile() {
     resultsContainer.style.display = 'none';
     tbody.innerHTML = '';
     
-    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-    const data = XLSX.utils.sheet_to_json(sheet, {header: 'A'});
-    
     const currentDate = parseInt(document.getElementById('currentDate').textContent);
     
     let progress = 0;
     const results = [];
     
-    for (let i = 1; i < data.length; i++) {
-        const row = data[i];
-        const startDate = parseInt(row['D'] || '0');
-        const endDate = parseInt(row['E'] || '0');
+    // Process each sheet
+    for (let sheetName of workbook.SheetNames) {
+        const sheet = workbook.Sheets[sheetName];
+        const data = XLSX.utils.sheet_to_json(sheet, {header: 'A'});
         
-        if (currentDate >= startDate && currentDate <= endDate) {
-            results.push({
-                sku: row['H'],
-                promociones: row['U']
-            });
+        importStats.successful.bySheet[sheetName] = 0;
+        
+        for (let i = 1; i < data.length; i++) {
+            const row = data[i];
+            const startDate = parseInt(row['D'] || '0');
+            const endDate = parseInt(row['E'] || '0');
+            
+            if (currentDate >= startDate && currentDate <= endDate) {
+                results.push({
+                    sku: row['H'],
+                    promociones: row['U']
+                });
+                importStats.successful.bySheet[sheetName]++;
+                importStats.successful.total++;
+            } else {
+                importStats.failed.outsideDate++;
+            }
+            
+            progress = (i / (data.length - 1)) * 100;
+            progressBar.style.width = progress + '%';
+            
+            await new Promise(resolve => setTimeout(resolve, 10));
         }
-        
-        progress = (i / (data.length - 1)) * 100;
-        progressBar.style.width = progress + '%';
-        
-        // Simulate some processing time
-        await new Promise(resolve => setTimeout(resolve, 10));
     }
     
     results.forEach(result => {
@@ -182,10 +257,41 @@ function copyResults() {
         console.error('Failed to copy results:', err);
     });
 }
+
+function showReport() {
+    const modal = document.getElementById('reportModal');
+    const reportContent = document.getElementById('reportContent');
+    
+    let reportHTML = `
+        <div class="report-section">
+            <h3>Successful Imports</h3>
+            <p>Total matches: ${importStats.successful.total}</p>
+            <h4>Matches by Sheet:</h4>
+            <ul>
+    `;
+    
+    for (let sheet in importStats.successful.bySheet) {
+        reportHTML += `<li>${sheet}: ${importStats.successful.bySheet[sheet]} rows</li>`;
+    }
+    
+    reportHTML += `
+            </ul>
+        </div>
+        <div class="report-section">
+            <h3>Failed Imports</h3>
+            <p>Rows outside current date: ${importStats.failed.outsideDate}</p>
+        </div>
+    `;
+    
+    reportContent.innerHTML = reportHTML;
+    modal.style.display = "block";
+}
 </script>
 </head>
 <body>
     <div class="date-display" id="currentDate"></div>
+    
+    <button class="button float-button" onclick="showReport()">Show Report</button>
     
     <div class="upload-section">
         <input type="file" accept=".xlsx" onchange="handleFileUpload(event)" />
@@ -207,6 +313,12 @@ function copyResults() {
             </thead>
             <tbody></tbody>
         </table>
+    </div>
+    
+    <div id="reportModal" class="modal">
+        <div class="modal-content">
+            <div id="reportContent"></div>
+        </div>
     </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body></html>
