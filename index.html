@@ -1,6 +1,4 @@
-<html>
-<head>
-<base href=".">
+<html><head><base href=".">
 <style>
 body {
     font-family: Arial, sans-serif;
@@ -140,23 +138,11 @@ th {
     padding-bottom: 5px;
 }
 
-.volume-control {
+#audioToggle {
     position: fixed;
-    top: 20px;
-    left: 20px;
+    bottom: 20px;
+    right: 20px;
     z-index: 1000;
-    background: rgba(255,255,255,0.9);
-    padding: 10px;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.volume-slider {
-    width: 100px;
-    cursor: pointer;
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -191,22 +177,11 @@ const promoPriority = {
   '15%': 2,
   '10%': 1
 };
-let bgMusic;
-function initAudio() {
-  bgMusic = document.getElementById('bgMusic');
-  const volumeSlider = document.querySelector('.volume-slider');
-  bgMusic.volume = volumeSlider.value;
-  bgMusic.play().catch(error => {
-    console.log("Audio autoplay failed:", error);
-  });
-  volumeSlider.addEventListener('input', e => {
-    bgMusic.volume = e.target.value;
-  });
-}
 document.addEventListener('DOMContentLoaded', function () {
-  initAudio();
   updateCurrentDate();
   setInterval(updateCurrentDate, 1000);
+  const audio = document.getElementById('fireplaceAudio');
+  audio.volume = 0.5;
   window.onclick = function (event) {
     const reportModal = document.getElementById('reportModal');
     const instructionsModal = document.getElementById('instructionsModal');
@@ -431,17 +406,27 @@ function orderByPriority() {
   });
   tbody.innerHTML = '';
   rows.forEach(row => tbody.appendChild(row));
+}
+let isPlaying = false;
+function toggleAudio() {
+  const audio = document.getElementById('fireplaceAudio');
+  const toggleButton = document.getElementById('audioToggle');
+  if (isPlaying) {
+    audio.pause();
+    toggleButton.textContent = 'Play Music';
+  } else {
+    audio.play();
+    toggleButton.textContent = 'Pause Music';
+  }
+  isPlaying = !isPlaying;
 }</script>
 </head>
 <body>
-    <div class="volume-control">
-        <span>Volume:</span>
-        <input type="range" class="volume-slider" min="0" max="1" step="0.1" value="0.5">
-    </div>
-    <audio id="bgMusic" loop>
-        <source src="https://file.garden/ZvNeJ8o8RW_wobQz/God%20game/fireplace.mp3" type="audio/mpeg">
-    </audio>
     <div class="date-display" id="currentDate"></div>
+    <audio id="fireplaceAudio" loop>
+        <source src="https://file.garden/ZvNeJ8o8RW_wobQz/God%20game/fireplace.mp3" type="audio/mp3">
+    </audio>
+    <button class="button" onclick="toggleAudio()" id="audioToggle">Play Music</button>
     
     <div class="float-button-container">
         <button class="button float-button" onclick="showReport()">Show Report</button>
@@ -487,5 +472,4 @@ function orderByPriority() {
         </div>
     </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
-</body>
-</html>
+</body></html>
