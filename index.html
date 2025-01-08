@@ -336,7 +336,8 @@ async function analyzeFile() {
         if (promoValue) {
           results.push({
             sku: row['H'],
-            promociones: transformPromoValue(promoValue)
+            promociones: transformPromoValue(promoValue),
+            promociones_comunidad: transformPromoValue(row['V'])
           });
           importStats.successful.bySheet[sheetName]++;
           importStats.successful.total++;
@@ -356,6 +357,7 @@ async function analyzeFile() {
     tr.innerHTML = `
             <td>${result.sku || ''}</td>
             <td>${result.promociones || ''}</td>
+            <td>${result.promociones_comunidad || ''}</td>
         `;
     tbody.appendChild(tr);
   });
@@ -367,7 +369,7 @@ function copyResults() {
   const rows = Array.from(resultsTable.querySelectorAll('tr'));
   let copyText = '';
   rows.forEach(row => {
-    const cells = Array.from(row.querySelectorAll('th, td'));
+    const cells = Array.from(row.querySelectorAll('td'));
     copyText += cells.map(cell => cell.textContent).join('\t') + '\n';
   });
   navigator.clipboard.writeText(copyText).then(() => {
@@ -389,24 +391,26 @@ function eliminateDuplicates() {
   rows.forEach(row => {
     const sku = row.cells[0].textContent;
     const promo = row.cells[1].textContent;
+    const promo_comunidad = row.cells[2].textContent;
     if (skuMap.has(sku)) {
       importStats.duplicates++;
-      const existingPromo = skuMap.get(sku);
+      const [existingPromo, existingPromoCommunity] = skuMap.get(sku);
       const existingPriority = promoPriority[existingPromo] || 0;
       const newPriority = promoPriority[promo] || 0;
       if (newPriority > existingPriority) {
-        skuMap.set(sku, promo);
+        skuMap.set(sku, [promo, promo_comunidad]);
       }
     } else {
-      skuMap.set(sku, promo);
+      skuMap.set(sku, [promo, promo_comunidad]);
     }
   });
   tbody.innerHTML = '';
-  skuMap.forEach((promo, sku) => {
+  skuMap.forEach(([promo, promo_comunidad], sku) => {
     const tr = document.createElement('tr');
     tr.innerHTML = `
             <td>${sku}</td>
             <td>${promo}</td>
+            <td>${promo_comunidad}</td>
         `;
     tbody.appendChild(tr);
   });
@@ -506,6 +510,7 @@ function toggleAudio() {
                 <tr>
                     <th>SKU</th>
                     <th>Promociones</th>
+                    <th>Promociones Comunidad</th>
                 </tr>
             </thead>
             <tbody></tbody>
