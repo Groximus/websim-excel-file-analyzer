@@ -1,0 +1,212 @@
+<html><head><base href="." />
+<style>
+body {
+    font-family: Arial, sans-serif;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    background-color: #f5f5f5;
+}
+
+.date-display {
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    margin: 20px 0;
+    color: #333;
+}
+
+.upload-section {
+    background-color: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+
+.button {
+    background-color: #4CAF50;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 10px 0;
+}
+
+.button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}
+
+.progress-container {
+    width: 100%;
+    height: 20px;
+    background-color: #f0f0f0;
+    border-radius: 10px;
+    margin: 20px 0;
+    display: none;
+}
+
+.progress-bar {
+    width: 0%;
+    height: 100%;
+    background-color: #4CAF50;
+    border-radius: 10px;
+    transition: width 0.3s ease-in-out;
+}
+
+.results-container {
+    display: none;
+    background-color: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+th {
+    background-color: #4CAF50;
+    color: white;
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    updateCurrentDate();
+    setInterval(updateCurrentDate, 1000);
+});
+
+function updateCurrentDate() {
+    const now = new Date();
+    const day = now.getDate();
+    const month = (now.getMonth() + 1).toString().padStart(2, '0');
+    const year = now.getFullYear().toString().slice(-2);
+    const formattedDate = `${day}${month}${year}`;
+    document.getElementById('currentDate').textContent = formattedDate;
+}
+
+let workbook = null;
+
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    const reader = new FileReader();
+    
+    reader.onload = function(e) {
+        const data = new Uint8Array(e.target.result);
+        workbook = XLSX.read(data, {type: 'array'});
+        document.getElementById('analyzeBtn').disabled = false;
+    };
+    
+    reader.readAsArrayBuffer(file);
+}
+
+async function analyzeFile() {
+    if (!workbook) return;
+    
+    const progressContainer = document.getElementById('progressContainer');
+    const progressBar = document.getElementById('progressBar');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const resultsTable = document.getElementById('resultsTable');
+    const tbody = resultsTable.querySelector('tbody');
+    
+    progressContainer.style.display = 'block';
+    resultsContainer.style.display = 'none';
+    tbody.innerHTML = '';
+    
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const data = XLSX.utils.sheet_to_json(sheet, {header: 'A'});
+    
+    const currentDate = parseInt(document.getElementById('currentDate').textContent);
+    
+    let progress = 0;
+    const results = [];
+    
+    for (let i = 1; i < data.length; i++) {
+        const row = data[i];
+        const startDate = parseInt(row['D'] || '0');
+        const endDate = parseInt(row['E'] || '0');
+        
+        if (currentDate >= startDate && currentDate <= endDate) {
+            results.push({
+                sku: row['H'],
+                promociones: row['U']
+            });
+        }
+        
+        progress = (i / (data.length - 1)) * 100;
+        progressBar.style.width = progress + '%';
+        
+        // Simulate some processing time
+        await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    
+    results.forEach(result => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${result.sku || ''}</td>
+            <td>${result.promociones || ''}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+    
+    progressContainer.style.display = 'none';
+    resultsContainer.style.display = 'block';
+}
+
+function copyResults() {
+    const resultsTable = document.getElementById('resultsTable');
+    const rows = Array.from(resultsTable.querySelectorAll('tr'));
+    
+    let copyText = '';
+    rows.forEach(row => {
+        const cells = Array.from(row.querySelectorAll('th, td'));
+        copyText += cells.map(cell => cell.textContent).join('\t') + '\n';
+    });
+    
+    navigator.clipboard.writeText(copyText).then(() => {
+        alert('Results copied to clipboard!');
+    }).catch(err => {
+        console.error('Failed to copy results:', err);
+    });
+}
+</script>
+</head>
+<body>
+    <div class="date-display" id="currentDate"></div>
+    
+    <div class="upload-section">
+        <input type="file" accept=".xlsx" onchange="handleFileUpload(event)" />
+        <button class="button" id="analyzeBtn" onclick="analyzeFile()" disabled>Analyze</button>
+        
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+    </div>
+    
+    <div class="results-container" id="resultsContainer">
+        <button class="button" onclick="copyResults()">Copy Results</button>
+        <table id="resultsTable">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Promociones</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body></html>
