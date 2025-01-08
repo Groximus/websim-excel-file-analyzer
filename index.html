@@ -1,4 +1,4 @@
-<html><head><base href="." />
+<html><head><base href=".">
 <style>
 body {
     font-family: Arial, sans-serif;
@@ -93,11 +93,18 @@ th {
     color: white;
 }
 
-.float-button {
+.float-button-container {
     position: fixed;
     top: 20px;
     right: 20px;
     z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.float-button {
+    position: static;
 }
 
 .modal {
@@ -132,271 +139,235 @@ th {
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>
-let importStats = {
-    successful: {
+<script>let importStats = {
+  successful: {
+    total: 0,
+    bySheet: {}
+  },
+  failed: {
+    outsideDate: 0,
+    noPromo: 0
+  },
+  duplicates: 0
+};
+const promoPriority = {
+  '60%': 18,
+  '55%': 17,
+  '2x1': 16,
+  '50%': 15,
+  '45%': 14,
+  '2da80': 13,
+  '40%': 12,
+  '2da70': 11,
+  '35%': 10,
+  '3x2': 9,
+  '2da60': 8,
+  '30%': 7,
+  '2da50': 6,
+  '25%': 5,
+  '4x3': 4,
+  '20%': 3,
+  '15%': 2,
+  '10%': 1
+};
+document.addEventListener('DOMContentLoaded', function () {
+  updateCurrentDate();
+  setInterval(updateCurrentDate, 1000);
+  window.onclick = function (event) {
+    const reportModal = document.getElementById('reportModal');
+    const instructionsModal = document.getElementById('instructionsModal');
+    if (event.target === reportModal) {
+      reportModal.style.display = "none";
+    }
+    if (event.target === instructionsModal) {
+      instructionsModal.style.display = "none";
+    }
+  };
+});
+function updateCurrentDate() {
+  const now = new Date();
+  const day = now.getDate();
+  const month = (now.getMonth() + 1).toString().padStart(2, '0');
+  const year = now.getFullYear().toString().slice(-2);
+  const formattedDate = `${day}${month}${year}`;
+  document.getElementById('currentDate').textContent = formattedDate;
+}
+let workbook = null;
+function handleFileUpload(event) {
+  const file = event.target.files[0];
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const data = new Uint8Array(e.target.result);
+    workbook = XLSX.read(data, {
+      type: 'array'
+    });
+    document.getElementById('analyzeBtn').disabled = false;
+    importStats = {
+      successful: {
         total: 0,
         bySheet: {}
-    },
-    failed: {
+      },
+      failed: {
         outsideDate: 0,
         noPromo: 0
-    },
-    duplicates: 0
-};
-
-const promoPriority = {
-    '60%': 18,
-    '55%': 17,
-    '2x1': 16,
-    '50%': 15,
-    '45%': 14,
-    '2da80': 13,
-    '40%': 12,
-    '2da70': 11,
-    '35%': 10,
-    '3x2': 9,
-    '2da60': 8,
-    '30%': 7,
-    '2da50': 6,
-    '25%': 5,
-    '4x3': 4,
-    '20%': 3,
-    '15%': 2,
-    '10%': 1
-};
-
-document.addEventListener('DOMContentLoaded', function() {
-    updateCurrentDate();
-    setInterval(updateCurrentDate, 1000);
-    
-    window.onclick = function(event) {
-        const modal = document.getElementById('reportModal');
-        if (event.target === modal) {
-            modal.style.display = "none";
-        }
-    }
-});
-
-function updateCurrentDate() {
-    const now = new Date();
-    const day = now.getDate();
-    const month = (now.getMonth() + 1).toString().padStart(2, '0');
-    const year = now.getFullYear().toString().slice(-2);
-    const formattedDate = `${day}${month}${year}`;
-    document.getElementById('currentDate').textContent = formattedDate;
-}
-
-let workbook = null;
-
-function handleFileUpload(event) {
-    const file = event.target.files[0];
-    const reader = new FileReader();
-    
-    reader.onload = function(e) {
-        const data = new Uint8Array(e.target.result);
-        workbook = XLSX.read(data, {type: 'array'});
-        document.getElementById('analyzeBtn').disabled = false;
-        
-        importStats = {
-            successful: {
-                total: 0,
-                bySheet: {}
-            },
-            failed: {
-                outsideDate: 0,
-                noPromo: 0
-            },
-            duplicates: 0
-        };
+      },
+      duplicates: 0
     };
-    
-    reader.readAsArrayBuffer(file);
+  };
+  reader.readAsArrayBuffer(file);
 }
-
 function transformPromoValue(value) {
-    if (!value) return '';
-    
-    const rules = {
-        '10% Dto.': '10%',
-        '15% Dto.': '15%',
-        '20% Dto.': '20%',
-        '25% Dto.': '25%',
-        '30% Dto.': '30%',
-        '35% Dto.': '35%',
-        '40% Dto.': '40%',
-        '45% Dto.': '45%',
-        '50% Dto.': '50%',
-        '55% Dto.': '55%',
-        '60% Dto.': '60%',
-        
-        '0.1': '10%',
-        '0.15': '15%',
-        '0.2': '20%',
-        '0.25': '25%',
-        '0.3': '30%',
-        '0.35': '35%',
-        '0.4': '40%',
-        '0.45': '45%',
-        '0.5': '50%',
-        '0.55': '55%',
-        '0.6': '60%',
-        
-        '2da al 70%': '2da70',
-        '2da al 60%': '2da60',
-        '2da al 50%': '2da50',
-        '2da al 80%': '2da80'
-    };
-    
-    return rules[value] || value;
+  if (!value) return '';
+  const rules = {
+    '10% Dto.': '10%',
+    '15% Dto.': '15%',
+    '20% Dto.': '20%',
+    '25% Dto.': '25%',
+    '30% Dto.': '30%',
+    '35% Dto.': '35%',
+    '40% Dto.': '40%',
+    '45% Dto.': '45%',
+    '50% Dto.': '50%',
+    '55% Dto.': '55%',
+    '60% Dto.': '60%',
+    '0.1': '10%',
+    '0.15': '15%',
+    '0.2': '20%',
+    '0.25': '25%',
+    '0.3': '30%',
+    '0.35': '35%',
+    '0.4': '40%',
+    '0.45': '45%',
+    '0.5': '50%',
+    '0.55': '55%',
+    '0.6': '60%',
+    '2da al 70%': '2da70',
+    '2da al 60%': '2da60',
+    '2da al 50%': '2da50',
+    '2da al 80%': '2da80'
+  };
+  return rules[value] || value;
 }
-
 async function analyzeFile() {
-    if (!workbook) return;
-    
-    const progressContainer = document.getElementById('progressContainer');
-    const progressBar = document.getElementById('progressBar');
-    const resultsContainer = document.getElementById('resultsContainer');
-    const resultsTable = document.getElementById('resultsTable');
-    const tbody = resultsTable.querySelector('tbody');
-    
-    progressContainer.style.display = 'block';
-    resultsContainer.style.display = 'none';
-    tbody.innerHTML = '';
-    
-    const currentDate = parseInt(document.getElementById('currentDate').textContent);
-    
-    let progress = 0;
-    const results = [];
-    
-    for (let sheetName of workbook.SheetNames) {
-        const sheet = workbook.Sheets[sheetName];
-        const data = XLSX.utils.sheet_to_json(sheet, {header: 'A'});
-        
-        importStats.successful.bySheet[sheetName] = 0;
-        
-        for (let i = 1; i < data.length; i++) {
-            const row = data[i];
-            const startDate = parseInt(row['D'] || '0');
-            const endDate = parseInt(row['E'] || '0');
-            const promoValue = row['U'];
-            
-            if (currentDate >= startDate && currentDate <= endDate) {
-                if (promoValue) {
-                    results.push({
-                        sku: row['H'],
-                        promociones: transformPromoValue(promoValue)
-                    });
-                    importStats.successful.bySheet[sheetName]++;
-                    importStats.successful.total++;
-                } else {
-                    importStats.failed.noPromo++;
-                }
-            } else {
-                importStats.failed.outsideDate++;
-            }
-            
-            progress = (i / (data.length - 1)) * 100;
-            progressBar.style.width = progress + '%';
-            
-            await new Promise(resolve => setTimeout(resolve, 10));
+  if (!workbook) return;
+  const progressContainer = document.getElementById('progressContainer');
+  const progressBar = document.getElementById('progressBar');
+  const resultsContainer = document.getElementById('resultsContainer');
+  const resultsTable = document.getElementById('resultsTable');
+  const tbody = resultsTable.querySelector('tbody');
+  progressContainer.style.display = 'block';
+  resultsContainer.style.display = 'none';
+  tbody.innerHTML = '';
+  const currentDate = parseInt(document.getElementById('currentDate').textContent);
+  let progress = 0;
+  const results = [];
+  for (let sheetName of workbook.SheetNames) {
+    const sheet = workbook.Sheets[sheetName];
+    const data = XLSX.utils.sheet_to_json(sheet, {
+      header: 'A'
+    });
+    importStats.successful.bySheet[sheetName] = 0;
+    for (let i = 1; i < data.length; i++) {
+      const row = data[i];
+      const startDate = parseInt(row['D'] || '0');
+      const endDate = parseInt(row['E'] || '0');
+      const promoValue = row['U'];
+      if (currentDate >= startDate && currentDate <= endDate) {
+        if (promoValue) {
+          results.push({
+            sku: row['H'],
+            promociones: transformPromoValue(promoValue)
+          });
+          importStats.successful.bySheet[sheetName]++;
+          importStats.successful.total++;
+        } else {
+          importStats.failed.noPromo++;
         }
+      } else {
+        importStats.failed.outsideDate++;
+      }
+      progress = i / (data.length - 1) * 100;
+      progressBar.style.width = progress + '%';
+      await new Promise(resolve => setTimeout(resolve, 10));
     }
-    
-    results.forEach(result => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
+  }
+  results.forEach(result => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
             <td>${result.sku || ''}</td>
             <td>${result.promociones || ''}</td>
         `;
-        tbody.appendChild(tr);
-    });
-    
-    progressContainer.style.display = 'none';
-    resultsContainer.style.display = 'block';
+    tbody.appendChild(tr);
+  });
+  progressContainer.style.display = 'none';
+  resultsContainer.style.display = 'block';
 }
-
 function copyResults() {
-    const resultsTable = document.getElementById('resultsTable');
-    const rows = Array.from(resultsTable.querySelectorAll('tr'));
-    
-    let copyText = '';
-    rows.forEach(row => {
-        const cells = Array.from(row.querySelectorAll('th, td'));
-        copyText += cells.map(cell => cell.textContent).join('\t') + '\n';
-    });
-    
-    navigator.clipboard.writeText(copyText).then(() => {
-        const copyButton = document.querySelector('.results-container .button');
-        copyButton.classList.add('glow');
-        setTimeout(() => {
-            copyButton.classList.remove('glow');
-        }, 1000);
-    }).catch(err => {
-        console.error('Failed to copy results:', err);
-    });
+  const resultsTable = document.getElementById('resultsTable');
+  const rows = Array.from(resultsTable.querySelectorAll('tr'));
+  let copyText = '';
+  rows.forEach(row => {
+    const cells = Array.from(row.querySelectorAll('th, td'));
+    copyText += cells.map(cell => cell.textContent).join('\t') + '\n';
+  });
+  navigator.clipboard.writeText(copyText).then(() => {
+    const copyButton = document.querySelector('.results-container .button');
+    copyButton.classList.add('glow');
+    setTimeout(() => {
+      copyButton.classList.remove('glow');
+    }, 1000);
+  }).catch(err => {
+    console.error('Failed to copy results:', err);
+  });
 }
-
 function eliminateDuplicates() {
-    const resultsTable = document.getElementById('resultsTable');
-    const tbody = resultsTable.querySelector('tbody');
-    const rows = Array.from(tbody.querySelectorAll('tr'));
-    
-    const skuMap = new Map();
-    
-    importStats.duplicates = 0;
-    
-    rows.forEach(row => {
-        const sku = row.cells[0].textContent;
-        const promo = row.cells[1].textContent;
-        
-        if (skuMap.has(sku)) {
-            importStats.duplicates++;
-            const existingPromo = skuMap.get(sku);
-            const existingPriority = promoPriority[existingPromo] || 0;
-            const newPriority = promoPriority[promo] || 0;
-            
-            if (newPriority > existingPriority) {
-                skuMap.set(sku, promo);
-            }
-        } else {
-            skuMap.set(sku, promo);
-        }
-    });
-    
-    tbody.innerHTML = '';
-    
-    skuMap.forEach((promo, sku) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
+  const resultsTable = document.getElementById('resultsTable');
+  const tbody = resultsTable.querySelector('tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const skuMap = new Map();
+  importStats.duplicates = 0;
+  rows.forEach(row => {
+    const sku = row.cells[0].textContent;
+    const promo = row.cells[1].textContent;
+    if (skuMap.has(sku)) {
+      importStats.duplicates++;
+      const existingPromo = skuMap.get(sku);
+      const existingPriority = promoPriority[existingPromo] || 0;
+      const newPriority = promoPriority[promo] || 0;
+      if (newPriority > existingPriority) {
+        skuMap.set(sku, promo);
+      }
+    } else {
+      skuMap.set(sku, promo);
+    }
+  });
+  tbody.innerHTML = '';
+  skuMap.forEach((promo, sku) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
             <td>${sku}</td>
             <td>${promo}</td>
         `;
-        tbody.appendChild(tr);
-    });
-    
-    if (document.getElementById('reportModal').style.display === 'block') {
-        showReport();
-    }
+    tbody.appendChild(tr);
+  });
+  if (document.getElementById('reportModal').style.display === 'block') {
+    showReport();
+  }
 }
-
 function showReport() {
-    const modal = document.getElementById('reportModal');
-    const reportContent = document.getElementById('reportContent');
-    
-    let reportHTML = `
+  const modal = document.getElementById('reportModal');
+  const reportContent = document.getElementById('reportContent');
+  let reportHTML = `
         <div class="report-section">
             <h3>Successful Imports</h3>
             <p>Total matches: ${importStats.successful.total}</p>
             <h4>Matches by Sheet:</h4>
             <ul>
     `;
-    
-    for (let sheet in importStats.successful.bySheet) {
-        reportHTML += `<li>${sheet}: ${importStats.successful.bySheet[sheet]} rows</li>`;
-    }
-    
-    reportHTML += `
+  for (let sheet in importStats.successful.bySheet) {
+    reportHTML += `<li>${sheet}: ${importStats.successful.bySheet[sheet]} rows</li>`;
+  }
+  reportHTML += `
             </ul>
         </div>
         <div class="report-section">
@@ -406,19 +377,38 @@ function showReport() {
             <p>Duplicated SKUs found: ${importStats.duplicates}</p>
         </div>
     `;
-    
-    reportContent.innerHTML = reportHTML;
-    modal.style.display = "block";
+  reportContent.innerHTML = reportHTML;
+  modal.style.display = "block";
 }
-</script>
+function showInstructions() {
+  const modal = document.getElementById('instructionsModal');
+  modal.style.display = "block";
+}
+function orderByPriority() {
+  const resultsTable = document.getElementById('resultsTable');
+  const tbody = resultsTable.querySelector('tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  rows.sort((a, b) => {
+    const promoA = a.cells[1].textContent;
+    const promoB = b.cells[1].textContent;
+    const priorityA = promoPriority[promoA] || 0;
+    const priorityB = promoPriority[promoB] || 0;
+    return priorityB - priorityA;
+  });
+  tbody.innerHTML = '';
+  rows.forEach(row => tbody.appendChild(row));
+}</script>
 </head>
 <body>
     <div class="date-display" id="currentDate"></div>
     
-    <button class="button float-button" onclick="showReport()">Show Report</button>
+    <div class="float-button-container">
+        <button class="button float-button" onclick="showReport()">Show Report</button>
+        <button class="button float-button" onclick="showInstructions()">Show Instructions</button>
+    </div>
     
     <div class="upload-section">
-        <input type="file" accept=".xlsx" onchange="handleFileUpload(event)" />
+        <input type="file" accept=".xlsx" onchange="handleFileUpload(event)">
         <button class="button" id="analyzeBtn" onclick="analyzeFile()" disabled>Analyze</button>
         
         <div class="progress-container" id="progressContainer">
@@ -429,6 +419,7 @@ function showReport() {
     <div class="results-container" id="resultsContainer">
         <button class="button" onclick="copyResults()">Copy Results</button>
         <button class="button" onclick="eliminateDuplicates()">Eliminate Duplicates</button>
+        <button class="button" onclick="orderByPriority()">Order by Priority</button>
         <table id="resultsTable">
             <thead>
                 <tr>
@@ -443,6 +434,15 @@ function showReport() {
     <div id="reportModal" class="modal">
         <div class="modal-content">
             <div id="reportContent"></div>
+        </div>
+    </div>
+    
+    <div id="instructionsModal" class="modal">
+        <div class="modal-content">
+            <h3>File Format Instructions</h3>
+            <p>D and E columns are for dates.</p>
+            <p>Column H is for SKU</p>
+            <p>Column U is for Promo</p>
         </div>
     </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
