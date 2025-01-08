@@ -136,7 +136,6 @@ document.addEventListener('DOMContentLoaded', function() {
     updateCurrentDate();
     setInterval(updateCurrentDate, 1000);
     
-    // Close modal when clicking outside
     window.onclick = function(event) {
         const modal = document.getElementById('reportModal');
         if (event.target === modal) {
@@ -165,7 +164,6 @@ function handleFileUpload(event) {
         workbook = XLSX.read(data, {type: 'array'});
         document.getElementById('analyzeBtn').disabled = false;
         
-        // Reset import stats
         importStats = {
             successful: {
                 total: 0,
@@ -198,17 +196,20 @@ async function analyzeFile() {
     let progress = 0;
     const results = [];
     
-    // Process each visible sheet
+    // Process each sheet
     for (let sheetName of workbook.SheetNames) {
         // Check if sheet is hidden
-        const isHidden = workbook.Workbook && 
-                        workbook.Workbook.Sheets && 
-                        workbook.Workbook.Sheets[sheetName] && 
-                        workbook.Workbook.Sheets[sheetName].Hidden;
+        const isHidden = (workbook.Workbook && 
+                         workbook.Workbook.Sheets && 
+                         workbook.Workbook.Sheets[sheetName] && 
+                         workbook.Workbook.Sheets[sheetName].Hidden);
         
-        // Skip if sheet is hidden
-        if (isHidden) continue;
-        
+        // Skip hidden sheets
+        if (isHidden) {
+            console.log(`Skipping hidden sheet: ${sheetName}`);
+            continue;
+        }
+
         const sheet = workbook.Sheets[sheetName];
         const data = XLSX.utils.sheet_to_json(sheet, {header: 'A'});
         
