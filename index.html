@@ -33,6 +33,17 @@ body {
     cursor: pointer;
     font-size: 16px;
     margin: 10px 0;
+    transition: all 0.3s ease;
+}
+
+@keyframes glowGreen {
+    0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+}
+
+.button.glow {
+    animation: glowGreen 1s ease-in-out;
 }
 
 .button:disabled {
@@ -128,9 +139,46 @@ let importStats = {
         bySheet: {}
     },
     failed: {
-        outsideDate: 0
+        outsideDate: 0,
+        noPromo: 0
     }
 };
+
+const promoRules = {
+    "10% Dto.": "10%",
+    "15% Dto.": "15%",
+    "20% Dto.": "20%",
+    "25% Dto.": "25%",
+    "30% Dto.": "30%",
+    "35% Dto.": "35%",
+    "40% Dto.": "40%",
+    "45% Dto.": "45%",
+    "50% Dto.": "50%",
+    "55% Dto.": "55%",
+    "60% Dto.": "60%",
+    
+    "0.1": "10%",
+    "0.15": "15%",
+    "0.20": "20%",
+    "0.25": "25%",
+    "0.30": "30%",
+    "0.35": "35%",
+    "0.40": "40%",
+    "0.45": "45%",
+    "0.50": "50%",
+    "0.55": "55%",
+    "0.60": "60%",
+    
+    "2da al 70%": "2da70",
+    "2da al 60%": "2da60",
+    "2da al 50%": "2da50",
+    "2da al 80%": "2da80"
+};
+
+function convertPromoValue(value) {
+    if (!value) return value;
+    return promoRules[value] || value;
+}
 
 document.addEventListener('DOMContentLoaded', function() {
     updateCurrentDate();
@@ -170,7 +218,8 @@ function handleFileUpload(event) {
                 bySheet: {}
             },
             failed: {
-                outsideDate: 0
+                outsideDate: 0,
+                noPromo: 0
             }
         };
     };
@@ -196,20 +245,7 @@ async function analyzeFile() {
     let progress = 0;
     const results = [];
     
-    // Process each sheet
     for (let sheetName of workbook.SheetNames) {
-        // Check if sheet is hidden
-        const isHidden = (workbook.Workbook && 
-                         workbook.Workbook.Sheets && 
-                         workbook.Workbook.Sheets[sheetName] && 
-                         workbook.Workbook.Sheets[sheetName].Hidden);
-        
-        // Skip hidden sheets
-        if (isHidden) {
-            console.log(`Skipping hidden sheet: ${sheetName}`);
-            continue;
-        }
-
         const sheet = workbook.Sheets[sheetName];
         const data = XLSX.utils.sheet_to_json(sheet, {header: 'A'});
         
@@ -221,9 +257,13 @@ async function analyzeFile() {
             const endDate = parseInt(row['E'] || '0');
             
             if (currentDate >= startDate && currentDate <= endDate) {
+                if (!row['U']) {
+                    importStats.failed.noPromo++;
+                    continue;
+                }
                 results.push({
                     sku: row['H'],
-                    promociones: row['U']
+                    promociones: convertPromoValue(row['U'])
                 });
                 importStats.successful.bySheet[sheetName]++;
                 importStats.successful.total++;
@@ -262,7 +302,11 @@ function copyResults() {
     });
     
     navigator.clipboard.writeText(copyText).then(() => {
-        alert('Results copied to clipboard!');
+        const copyButton = document.querySelector('.results-container .button');
+        copyButton.classList.add('glow');
+        setTimeout(() => {
+            copyButton.classList.remove('glow');
+        }, 1000);
     }).catch(err => {
         console.error('Failed to copy results:', err);
     });
@@ -290,6 +334,7 @@ function showReport() {
         <div class="report-section">
             <h3>Failed Imports</h3>
             <p>Rows outside current date: ${importStats.failed.outsideDate}</p>
+            <p>No promo found: ${importStats.failed.noPromo}</p>
         </div>
     `;
     
