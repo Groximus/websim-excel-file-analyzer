@@ -138,27 +138,20 @@ th {
     padding-bottom: 5px;
 }
 
-.volume-control {
+.volume-control-container {
     position: fixed;
     top: 20px;
     left: 20px;
     z-index: 1000;
-    display: flex;
-    align-items: center;
-    background: white;
+    background: rgba(255, 255, 255, 0.9);
     padding: 10px;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
-.volume-control input[type="range"] {
+.volume-slider {
     width: 100px;
-    margin-left: 10px;
-}
-
-.volume-label {
-    color: #333;
-    font-size: 14px;
+    margin: 0;
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -193,22 +186,16 @@ const promoPriority = {
   '15%': 2,
   '10%': 1
 };
-let fireplaceAudio;
-function initializeAudio() {
-  fireplaceAudio = document.getElementById('fireplaceSound');
-  const volumeSlider = document.getElementById('volumeSlider');
-  fireplaceAudio.volume = volumeSlider.value / 100;
-  fireplaceAudio.play().catch(error => {
-    console.log('Autoplay prevented:', error);
-  });
-  volumeSlider.addEventListener('input', function () {
-    fireplaceAudio.volume = this.value / 100;
-  });
-}
 document.addEventListener('DOMContentLoaded', function () {
   updateCurrentDate();
   setInterval(updateCurrentDate, 1000);
-  initializeAudio();
+  backgroundMusic = document.getElementById('backgroundMusic');
+  volumeSlider = document.getElementById('volumeSlider');
+  backgroundMusic.volume = volumeSlider.value / 100;
+  backgroundMusic.play().catch(e => console.log('Autoplay prevented:', e));
+  volumeSlider.addEventListener('input', function () {
+    backgroundMusic.volume = this.value / 100;
+  });
   window.onclick = function (event) {
     const reportModal = document.getElementById('reportModal');
     const instructionsModal = document.getElementById('instructionsModal');
@@ -433,17 +420,19 @@ function orderByPriority() {
   });
   tbody.innerHTML = '';
   rows.forEach(row => tbody.appendChild(row));
-}</script>
+}
+let backgroundMusic;
+let volumeSlider;</script>
 </head>
 <body>
+<div class="volume-control-container">
+    <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="50">
+</div>
+<audio id="backgroundMusic" loop>
+    <source src="https://file.garden/ZvNeJ8o8RW_wobQz/God%20game/fireplace.mp3" type="audio/mp3">
+</audio>
     <div class="date-display" id="currentDate"></div>
-    <div class="volume-control">
-        <span class="volume-label">Volume:</span>
-        <input type="range" id="volumeSlider" min="0" max="100" value="50">
-    </div>
-    <audio id="fireplaceSound" loop>
-        <source src="https://file.garden/ZvNeJ8o8RW_wobQz/God%20game/fireplace.mp3" type="audio/mp3">
-    </audio>
+    
     <div class="float-button-container">
         <button class="button float-button" onclick="showReport()">Show Report</button>
         <button class="button float-button" onclick="showInstructions()">Show Instructions</button>
