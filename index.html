@@ -238,9 +238,9 @@ document.addEventListener('DOMContentLoaded', function () {
   setInterval(updateCurrentDate, 1000);
   const audio = document.getElementById('fireplaceAudio');
   audio.volume = 0.5;
-  audio.play();
-  let isPlaying = true;
-  document.getElementById('audioToggle').textContent = 'Pause Music';
+  setTimeout(() => {
+    toggleAudio();
+  }, 3000);
   const volumeSlider = document.getElementById('volumeSlider');
   volumeSlider.addEventListener('input', function () {
     const audio = document.getElementById('fireplaceAudio');
@@ -484,7 +484,7 @@ function orderByPriority() {
   tbody.innerHTML = '';
   rows.forEach(row => tbody.appendChild(row));
 }
-let isPlaying = true;
+let isPlaying = false;
 function toggleAudio() {
   const audio = document.getElementById('fireplaceAudio');
   const toggleButton = document.getElementById('audioToggle');
