@@ -238,9 +238,6 @@ document.addEventListener('DOMContentLoaded', function () {
   setInterval(updateCurrentDate, 1000);
   const audio = document.getElementById('fireplaceAudio');
   audio.volume = 0.5;
-  setTimeout(() => {
-    toggleAudio();
-  }, 3000);
   const volumeSlider = document.getElementById('volumeSlider');
   volumeSlider.addEventListener('input', function () {
     const audio = document.getElementById('fireplaceAudio');
@@ -256,6 +253,13 @@ document.addEventListener('DOMContentLoaded', function () {
       instructionsModal.style.display = "none";
     }
   };
+  setTimeout(() => {
+    const audio = document.getElementById('fireplaceAudio');
+    const toggleButton = document.getElementById('audioToggle');
+    audio.play();
+    toggleButton.textContent = 'Pause Music';
+    isPlaying = true;
+  }, 10000);
 });
 function updateCurrentDate() {
   const now = new Date();
