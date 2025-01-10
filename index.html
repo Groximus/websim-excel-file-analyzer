@@ -202,7 +202,8 @@ th {
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>let importStats = {
+<script>
+let importStats = {
   successful: {
     total: 0,
     bySheet: {}
@@ -233,6 +234,7 @@ const promoPriority = {
   '15%': 2,
   '10%': 1
 };
+let autoPlayTriggered = false;
 document.addEventListener('DOMContentLoaded', function () {
   updateCurrentDate();
   setInterval(updateCurrentDate, 1000);
@@ -253,13 +255,20 @@ document.addEventListener('DOMContentLoaded', function () {
       instructionsModal.style.display = "none";
     }
   };
+  
   setTimeout(() => {
-    const audio = document.getElementById('fireplaceAudio');
-    const toggleButton = document.getElementById('audioToggle');
-    audio.play();
-    toggleButton.textContent = 'Pause Music';
-    isPlaying = true;
+    if (!isPlaying && !autoPlayTriggered) {
+      toggleAudio();
+      autoPlayTriggered = true;
+    }
   }, 10000);
+
+  document.body.addEventListener('click', (e) => {
+    if (e.target.tagName === 'BUTTON' && !isPlaying && !autoPlayTriggered) {
+      toggleAudio();
+      autoPlayTriggered = true;
+    }
+  });
 });
 function updateCurrentDate() {
   const now = new Date();
@@ -492,15 +501,23 @@ let isPlaying = false;
 function toggleAudio() {
   const audio = document.getElementById('fireplaceAudio');
   const toggleButton = document.getElementById('audioToggle');
-  if (isPlaying) {
-    audio.pause();
-    toggleButton.textContent = 'Play Music';
-  } else {
+  
+  if (autoPlayTriggered && !isPlaying) {
     audio.play();
     toggleButton.textContent = 'Pause Music';
+    isPlaying = true;
+  } else if (!autoPlayTriggered) {
+    if (isPlaying) {
+      audio.pause();
+      toggleButton.textContent = 'Play Music';
+    } else {
+      audio.play();
+      toggleButton.textContent = 'Pause Music'; 
+    }
+    isPlaying = !isPlaying;
   }
-  isPlaying = !isPlaying;
-}</script>
+}
+</script>
 </head>
 <body>
     <div class="date-display" id="currentDate"></div>
