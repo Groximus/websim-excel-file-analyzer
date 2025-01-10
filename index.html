@@ -200,6 +200,17 @@ th {
     font-size: 12px;
     color: #333;
 }
+
+.facu-toggle {
+  margin-top: 10px;
+}
+
+.facu-toggle label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>let importStats = {
@@ -253,6 +264,10 @@ document.addEventListener('DOMContentLoaded', function () {
       instructionsModal.style.display = "none";
     }
   };
+  const facuToggle = document.getElementById('facuToggle');
+  facuToggle.addEventListener('change', function () {
+    isFacuMode = this.checked;
+  });
 });
 function updateCurrentDate() {
   const now = new Date();
@@ -343,13 +358,17 @@ async function analyzeFile() {
       const startDate = parseInt(row['D'] || '0');
       const endDate = parseInt(row['E'] || '0');
       const promoValue = row['U'];
-      if (currentDate >= startDate && currentDate <= endDate) {
+      let shouldIncludeRow = true;
+      if (isFacuMode) {
+        const hasMeli = Object.values(row).some(value => value && typeof value === 'string' && value.includes('Meli'));
+        shouldIncludeRow = hasMeli || sheetName === 'DINAMICA MASIVOS';
+      }
+      if (shouldIncludeRow && currentDate >= startDate && currentDate <= endDate) {
         if (promoValue) {
           results.push({
             sku: row['H'],
             promociones: transformPromoValue(promoValue),
-            promociones_comunidad: transformPromoValue(row['V']),
-            categories: getCategories(transformPromoValue(promoValue), transformPromoValue(row['V']))
+            promociones_comunidad: transformPromoValue(row['V'])
           });
           importStats.successful.bySheet[sheetName]++;
           importStats.successful.total++;
@@ -370,7 +389,6 @@ async function analyzeFile() {
             <td>${result.sku || ''}</td>
             <td>${result.promociones || ''}</td>
             <td>${result.promociones_comunidad || ''}</td>
-            <td>${result.categories || ''}</td>
         `;
     tbody.appendChild(tr);
   });
@@ -433,7 +451,6 @@ function eliminateDuplicates() {
             <td>${sku}</td>
             <td>${promo}</td>
             <td>${promoComunidad}</td>
-            <td>${getCategories(promo, promoComunidad)}</td>
         `;
     tbody.appendChild(tr);
   });
@@ -512,16 +529,7 @@ function playMusicIfNotPlaying() {
     isPlaying = true;
   }
 }
-function getCategories(promociones, promocionesComunidad) {
-  let categories = [];
-  if (promociones === '2x1') {
-    categories.push('default category/ofertas/especial 2x1');
-  }
-  if (promocionesComunidad) {
-    categories.push('default category/comunidad central mas');
-  }
-  return categories.join(', ');
-}</script>
+let isFacuMode = false;</script>
 </head>
 <body>
     <div class="date-display" id="currentDate"></div>
@@ -546,6 +554,12 @@ function getCategories(promociones, promocionesComunidad) {
         <div class="progress-container" id="progressContainer">
             <div class="progress-bar" id="progressBar"></div>
         </div>
+        <div class="facu-toggle">
+          <label>
+            Soy Facu
+            <input type="checkbox" id="facuToggle">
+          </label>
+        </div>
     </div>
     
     <div class="results-container" id="resultsContainer">
@@ -555,10 +569,9 @@ function getCategories(promociones, promocionesComunidad) {
         <table id="resultsTable">
             <thead>
                 <tr>
-                    <th>sku</th>
-                    <th>promociones</th>
+                    <th>SKU</th>
+                    <th>Promociones</th>
                     <th>promociones_comunidad</th>
-                    <th>categories</th>
                 </tr>
             </thead>
             <tbody></tbody>
