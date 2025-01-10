@@ -200,71 +200,6 @@ th {
     font-size: 12px;
     color: #333;
 }
-
-.toggle-container {
-  position: fixed;
-  top: 20px;
-  left: 20px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.switch {
-  position: relative;
-  display: inline-block;
-  width: 60px;
-  height: 34px;
-}
-
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #ccc;
-  transition: .4s;
-}
-
-.slider:before {
-  position: absolute;
-  content: "";
-  height: 26px;
-  width: 26px;
-  left: 4px;
-  bottom: 4px;
-  background-color: white;
-  transition: .4s;
-}
-
-input:checked + .slider {
-  background-color: #4CAF50;
-}
-
-input:checked + .slider:before {
-  transform: translateX(26px);
-}
-
-.slider.round {
-  border-radius: 34px;
-}
-
-.slider.round:before {
-  border-radius: 50%;
-}
-
-.toggle-label {
-  font-size: 16px;
-  color: #333;
-}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>let importStats = {
@@ -397,7 +332,6 @@ async function analyzeFile() {
   const currentDate = parseInt(document.getElementById('currentDate').textContent);
   let progress = 0;
   const results = [];
-  const isFacuMode = document.getElementById('facuToggle').checked;
   for (let sheetName of workbook.SheetNames) {
     const sheet = workbook.Sheets[sheetName];
     const data = XLSX.utils.sheet_to_json(sheet, {
@@ -406,16 +340,13 @@ async function analyzeFile() {
     importStats.successful.bySheet[sheetName] = 0;
     for (let i = 1; i < data.length; i++) {
       const row = data[i];
+      if (!row['H']) {
+        continue;
+      }
       const startDate = parseInt(row['D'] || '0');
       const endDate = parseInt(row['E'] || '0');
       const promoValue = row['U'];
-      let shouldProcess = true;
-      if (isFacuMode) {
-        const meliColumn = Object.entries(row).find(([_, value]) => value === 'Meli')?.[0];
-        const hasMeliX = meliColumn && row[String.fromCharCode(meliColumn.charCodeAt(0) + 1)] === 'x';
-        shouldProcess = sheetName === 'DINAMICA MASIVOS' || hasMeliX;
-      }
-      if (shouldProcess && currentDate >= startDate && currentDate <= endDate) {
+      if (currentDate >= startDate && currentDate <= endDate) {
         if (promoValue) {
           results.push({
             sku: row['H'],
@@ -603,13 +534,6 @@ function getCategories(promociones, promocionesComunidad) {
     <div class="volume-control">
         <span class="volume-label">Volume</span>
         <input type="range" id="volumeSlider" min="0" max="100" value="50">
-    </div>
-    <div class="toggle-container">
-      <label class="switch">
-        <input type="checkbox" id="facuToggle">
-        <span class="slider round"></span>
-      </label>
-      <span class="toggle-label">Soy Facu</span>
     </div>
     <button class="button" onclick="toggleAudio()" id="audioToggle">Play Music</button>
     
