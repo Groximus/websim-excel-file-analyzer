@@ -389,7 +389,7 @@ function copyResults() {
   let copyText = '';
   rows.forEach(row => {
     const cells = Array.from(row.querySelectorAll('th, td'));
-    copyText += cells.map(cell => cell.textContent).join('\t') + '\n';
+    copyText += cells.map(cell => cell.textContent).join(';') + '\n';
   });
   navigator.clipboard.writeText(copyText).then(() => {
     playMusicIfNotPlaying();
