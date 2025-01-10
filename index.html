@@ -331,6 +331,7 @@ async function analyzeFile() {
   const currentDate = parseInt(document.getElementById('currentDate').textContent);
   let progress = 0;
   const results = [];
+  const outsideDateRows = [];
   for (let sheetName of workbook.SheetNames) {
     const sheet = workbook.Sheets[sheetName];
     const data = XLSX.utils.sheet_to_json(sheet, {
@@ -356,6 +357,11 @@ async function analyzeFile() {
         }
       } else {
         importStats.failed.outsideDate++;
+        outsideDateRows.push({
+          sku: row['H'],
+          startDate: row['D'],
+          endDate: row['E']
+        });
       }
       progress = i / (data.length - 1) * 100;
       progressBar.style.width = progress + '%';
@@ -405,6 +411,7 @@ function eliminateDuplicates() {
   const rows = Array.from(tbody.querySelectorAll('tr'));
   const skuMap = new Map();
   importStats.duplicates = 0;
+  const eliminatedDuplicates = [];
   rows.forEach(row => {
     const sku = row.cells[0].textContent;
     const promo = row.cells[1].textContent;
@@ -414,6 +421,11 @@ function eliminateDuplicates() {
       const [existingPromo, existingPromoComunidad] = skuMap.get(sku);
       const existingPriority = promoPriority[existingPromo] || 0;
       const newPriority = promoPriority[promo] || 0;
+      eliminatedDuplicates.push({
+        sku,
+        promo,
+        existingPromo
+      });
       if (newPriority > existingPriority) {
         skuMap.set(sku, [promo, promoComunidad]);
       }
@@ -493,7 +505,78 @@ function toggleAudio() {
     toggleButton.textContent = 'Pause Music';
   }
   isPlaying = !isPlaying;
-}</script>
+}
+let outsideDateRows = [];
+let eliminatedDuplicates = [];
+function showDetailedReport() {
+  const modal = document.getElementById('detailedReportModal');
+  const reportContent = document.getElementById('detailedReportContent');
+  let reportHTML = `
+    <h3>Rows Outside Current Date</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Start Date</th>
+          <th>End Date</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  outsideDateRows.forEach(row => {
+    reportHTML += `
+      <tr>
+        <td>${row.sku || ''}</td>
+        <td>${row.startDate || ''}</td>
+        <td>${row.endDate || ''}</td>
+      </tr>
+    `;
+  });
+  reportHTML += `
+      </tbody>
+    </table>
+
+    <h3>Eliminated Duplicates</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Original Promo</th>
+          <th>Duplicate Promo</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
+  eliminatedDuplicates.forEach(row => {
+    reportHTML += `
+      <tr>
+        <td>${row.sku || ''}</td>
+        <td>${row.existingPromo || ''}</td>
+        <td>${row.promo || ''}</td>
+      </tr>
+    `;
+  });
+  reportHTML += `
+      </tbody>
+    </table>
+  `;
+  reportContent.innerHTML = reportHTML;
+  modal.style.display = "block";
+}
+window.onclick = function (event) {
+  const reportModal = document.getElementById('reportModal');
+  const instructionsModal = document.getElementById('instructionsModal');
+  const detailedReportModal = document.getElementById('detailedReportModal');
+  if (event.target === reportModal) {
+    reportModal.style.display = "none";
+  }
+  if (event.target === instructionsModal) {
+    instructionsModal.style.display = "none";
+  }
+  if (event.target === detailedReportModal) {
+    detailedReportModal.style.display = "none";
+  }
+};</script>
 </head>
 <body>
     <div class="date-display" id="currentDate"></div>
@@ -509,6 +592,7 @@ function toggleAudio() {
     <div class="float-button-container">
         <button class="button float-button" onclick="showReport()">Show Report</button>
         <button class="button float-button" onclick="showInstructions()">Show Instructions</button>
+        <button class="button float-button" onclick="showDetailedReport()">Show Detailed Report</button>
     </div>
     
     <div class="upload-section">
@@ -549,6 +633,11 @@ function toggleAudio() {
             <p>Column H is for SKU</p>
             <p>Column U is for Promo</p>
             <p>Column V is for promociones_comunidad</p>
+        </div>
+    </div>
+    <div id="detailedReportModal" class="modal">
+        <div class="modal-content">
+            <div id="detailedReportContent"></div>
         </div>
     </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
