@@ -348,7 +348,8 @@ async function analyzeFile() {
           results.push({
             sku: row['H'],
             promociones: transformPromoValue(promoValue),
-            promociones_comunidad: transformPromoValue(row['V'])
+            promociones_comunidad: transformPromoValue(row['V']),
+            categories: getCategories(transformPromoValue(promoValue), transformPromoValue(row['V']))
           });
           importStats.successful.bySheet[sheetName]++;
           importStats.successful.total++;
@@ -369,6 +370,7 @@ async function analyzeFile() {
             <td>${result.sku || ''}</td>
             <td>${result.promociones || ''}</td>
             <td>${result.promociones_comunidad || ''}</td>
+            <td>${result.categories || ''}</td>
         `;
     tbody.appendChild(tr);
   });
@@ -387,7 +389,7 @@ function copyResults() {
   let copyText = '';
   rows.forEach(row => {
     const cells = Array.from(row.querySelectorAll('th, td'));
-    copyText += cells.map(cell => cell.textContent).join(';') + '\n';
+    copyText += cells.map(cell => cell.textContent).join('\t') + '\n';
   });
   navigator.clipboard.writeText(copyText).then(() => {
     playMusicIfNotPlaying();
@@ -431,6 +433,7 @@ function eliminateDuplicates() {
             <td>${sku}</td>
             <td>${promo}</td>
             <td>${promoComunidad}</td>
+            <td>${getCategories(promo, promoComunidad)}</td>
         `;
     tbody.appendChild(tr);
   });
@@ -508,6 +511,16 @@ function playMusicIfNotPlaying() {
     toggleButton.textContent = 'Pause Music';
     isPlaying = true;
   }
+}
+function getCategories(promociones, promocionesComunidad) {
+  let categories = [];
+  if (promociones === '2x1') {
+    categories.push('default category/ofertas/especial 2x1');
+  }
+  if (promocionesComunidad) {
+    categories.push('default category/comunidad central mas');
+  }
+  return categories.join(', ');
 }</script>
 </head>
 <body>
@@ -542,9 +555,10 @@ function playMusicIfNotPlaying() {
         <table id="resultsTable">
             <thead>
                 <tr>
-                    <th>SKU</th>
-                    <th>Promociones</th>
+                    <th>sku</th>
+                    <th>promociones</th>
                     <th>promociones_comunidad</th>
+                    <th>categories</th>
                 </tr>
             </thead>
             <tbody></tbody>
