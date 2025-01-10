@@ -238,6 +238,9 @@ document.addEventListener('DOMContentLoaded', function () {
   setInterval(updateCurrentDate, 1000);
   const audio = document.getElementById('fireplaceAudio');
   audio.volume = 0.5;
+  audio.play();
+  let isPlaying = true;
+  document.getElementById('audioToggle').textContent = 'Pause Music';
   const volumeSlider = document.getElementById('volumeSlider');
   volumeSlider.addEventListener('input', function () {
     const audio = document.getElementById('fireplaceAudio');
@@ -246,15 +249,11 @@ document.addEventListener('DOMContentLoaded', function () {
   window.onclick = function (event) {
     const reportModal = document.getElementById('reportModal');
     const instructionsModal = document.getElementById('instructionsModal');
-    const detailedReportModal = document.getElementById('detailedReportModal');
     if (event.target === reportModal) {
       reportModal.style.display = "none";
     }
     if (event.target === instructionsModal) {
       instructionsModal.style.display = "none";
-    }
-    if (event.target === detailedReportModal) {
-      detailedReportModal.style.display = "none";
     }
   };
 });
@@ -287,8 +286,6 @@ function handleFileUpload(event) {
       },
       duplicates: 0
     };
-    outsideDateEntries = [];
-    eliminatedDuplicates = [];
   };
   reader.readAsArrayBuffer(file);
 }
@@ -337,7 +334,6 @@ async function analyzeFile() {
   const currentDate = parseInt(document.getElementById('currentDate').textContent);
   let progress = 0;
   const results = [];
-  let outsideDateEntries = [];
   for (let sheetName of workbook.SheetNames) {
     const sheet = workbook.Sheets[sheetName];
     const data = XLSX.utils.sheet_to_json(sheet, {
@@ -363,11 +359,6 @@ async function analyzeFile() {
         }
       } else {
         importStats.failed.outsideDate++;
-        outsideDateEntries.push({
-          startDate: startDate,
-          endDate: endDate,
-          sku: row['H']
-        });
       }
       progress = i / (data.length - 1) * 100;
       progressBar.style.width = progress + '%';
@@ -433,17 +424,6 @@ function eliminateDuplicates() {
       skuMap.set(sku, [promo, promoComunidad]);
     }
   });
-  eliminatedDuplicates = [];
-  rows.forEach(row => {
-    const sku = row.cells[0].textContent;
-    const promo = row.cells[1].textContent;
-    if (skuMap.has(sku)) {
-      eliminatedDuplicates.push({
-        sku: sku,
-        promo: promo
-      });
-    }
-  });
   tbody.innerHTML = '';
   skuMap.forEach(([promo, promoComunidad], sku) => {
     const tr = document.createElement('tr');
@@ -504,7 +484,7 @@ function orderByPriority() {
   tbody.innerHTML = '';
   rows.forEach(row => tbody.appendChild(row));
 }
-let isPlaying = false;
+let isPlaying = true;
 function toggleAudio() {
   const audio = document.getElementById('fireplaceAudio');
   const toggleButton = document.getElementById('audioToggle');
@@ -516,33 +496,6 @@ function toggleAudio() {
     toggleButton.textContent = 'Pause Music';
   }
   isPlaying = !isPlaying;
-}
-let outsideDateEntries = [];
-let eliminatedDuplicates = [];
-function showDetailedReport() {
-  const modal = document.getElementById('detailedReportModal');
-  const outsideDateTable = document.getElementById('outsideDateTable');
-  const duplicatesTable = document.getElementById('duplicatesTable');
-  outsideDateTable.innerHTML = '';
-  duplicatesTable.innerHTML = '';
-  outsideDateEntries.forEach(entry => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${entry.startDate}</td>
-      <td>${entry.endDate}</td>
-      <td>${entry.sku}</td>
-    `;
-    outsideDateTable.appendChild(tr);
-  });
-  eliminatedDuplicates.forEach(entry => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${entry.sku}</td>
-      <td>${entry.promo}</td>
-    `;
-    duplicatesTable.appendChild(tr);
-  });
-  modal.style.display = "block";
 }</script>
 </head>
 <body>
@@ -559,7 +512,6 @@ function showDetailedReport() {
     <div class="float-button-container">
         <button class="button float-button" onclick="showReport()">Show Report</button>
         <button class="button float-button" onclick="showInstructions()">Show Instructions</button>
-        <button class="button float-button" onclick="showDetailedReport()">Show Detailed Report</button>
     </div>
     
     <div class="upload-section">
@@ -600,38 +552,6 @@ function showDetailedReport() {
             <p>Column H is for SKU</p>
             <p>Column U is for Promo</p>
             <p>Column V is for promociones_comunidad</p>
-        </div>
-    </div>
-    
-    <div id="detailedReportModal" class="modal">
-        <div class="modal-content">
-            <div id="detailedReportContent">
-                <div class="report-section">
-                    <h3>Outside Date Range Entries</h3>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Start Date</th>
-                                <th>End Date</th>
-                                <th>SKU</th>
-                            </tr>
-                        </thead>
-                        <tbody id="outsideDateTable"></tbody>
-                    </table>
-                </div>
-                <div class="report-section">
-                    <h3>Eliminated Duplicates</h3>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>SKU</th>
-                                <th>Promociones</th>
-                            </tr>
-                        </thead>
-                        <tbody id="duplicatesTable"></tbody>
-                    </table>
-                </div>
-            </div>
         </div>
     </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
