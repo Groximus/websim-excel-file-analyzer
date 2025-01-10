@@ -201,15 +201,69 @@ th {
     color: #333;
 }
 
-.facu-toggle {
-  margin-top: 10px;
-}
-
-.facu-toggle label {
+.toggle-container {
+  position: fixed;
+  top: 20px;
+  left: 20px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 34px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
   cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: .4s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: .4s;
+}
+
+input:checked + .slider {
+  background-color: #4CAF50;
+}
+
+input:checked + .slider:before {
+  transform: translateX(26px);
+}
+
+.slider.round {
+  border-radius: 34px;
+}
+
+.slider.round:before {
+  border-radius: 50%;
+}
+
+.toggle-label {
+  font-size: 16px;
+  color: #333;
 }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -264,10 +318,6 @@ document.addEventListener('DOMContentLoaded', function () {
       instructionsModal.style.display = "none";
     }
   };
-  const facuToggle = document.getElementById('facuToggle');
-  facuToggle.addEventListener('change', function () {
-    isFacuMode = this.checked;
-  });
 });
 function updateCurrentDate() {
   const now = new Date();
@@ -347,6 +397,7 @@ async function analyzeFile() {
   const currentDate = parseInt(document.getElementById('currentDate').textContent);
   let progress = 0;
   const results = [];
+  const isFacuMode = document.getElementById('facuToggle').checked;
   for (let sheetName of workbook.SheetNames) {
     const sheet = workbook.Sheets[sheetName];
     const data = XLSX.utils.sheet_to_json(sheet, {
@@ -358,17 +409,19 @@ async function analyzeFile() {
       const startDate = parseInt(row['D'] || '0');
       const endDate = parseInt(row['E'] || '0');
       const promoValue = row['U'];
-      let shouldIncludeRow = true;
+      let shouldProcess = true;
       if (isFacuMode) {
-        const hasMeli = Object.values(row).some(value => value && typeof value === 'string' && value.includes('Meli'));
-        shouldIncludeRow = hasMeli || sheetName === 'DINAMICA MASIVOS';
+        const meliColumn = Object.entries(row).find(([_, value]) => value === 'Meli')?.[0];
+        const hasMeliX = meliColumn && row[String.fromCharCode(meliColumn.charCodeAt(0) + 1)] === 'x';
+        shouldProcess = sheetName === 'DINAMICA MASIVOS' || hasMeliX;
       }
-      if (shouldIncludeRow && currentDate >= startDate && currentDate <= endDate) {
+      if (shouldProcess && currentDate >= startDate && currentDate <= endDate) {
         if (promoValue) {
           results.push({
             sku: row['H'],
             promociones: transformPromoValue(promoValue),
-            promociones_comunidad: transformPromoValue(row['V'])
+            promociones_comunidad: transformPromoValue(row['V']),
+            categories: getCategories(transformPromoValue(promoValue), transformPromoValue(row['V']))
           });
           importStats.successful.bySheet[sheetName]++;
           importStats.successful.total++;
@@ -389,6 +442,7 @@ async function analyzeFile() {
             <td>${result.sku || ''}</td>
             <td>${result.promociones || ''}</td>
             <td>${result.promociones_comunidad || ''}</td>
+            <td>${result.categories || ''}</td>
         `;
     tbody.appendChild(tr);
   });
@@ -451,6 +505,7 @@ function eliminateDuplicates() {
             <td>${sku}</td>
             <td>${promo}</td>
             <td>${promoComunidad}</td>
+            <td>${getCategories(promo, promoComunidad)}</td>
         `;
     tbody.appendChild(tr);
   });
@@ -529,7 +584,16 @@ function playMusicIfNotPlaying() {
     isPlaying = true;
   }
 }
-let isFacuMode = false;</script>
+function getCategories(promociones, promocionesComunidad) {
+  let categories = [];
+  if (promociones === '2x1') {
+    categories.push('default category/ofertas/especial 2x1');
+  }
+  if (promocionesComunidad) {
+    categories.push('default category/comunidad central mas');
+  }
+  return categories.join(', ');
+}</script>
 </head>
 <body>
     <div class="date-display" id="currentDate"></div>
@@ -539,6 +603,13 @@ let isFacuMode = false;</script>
     <div class="volume-control">
         <span class="volume-label">Volume</span>
         <input type="range" id="volumeSlider" min="0" max="100" value="50">
+    </div>
+    <div class="toggle-container">
+      <label class="switch">
+        <input type="checkbox" id="facuToggle">
+        <span class="slider round"></span>
+      </label>
+      <span class="toggle-label">Soy Facu</span>
     </div>
     <button class="button" onclick="toggleAudio()" id="audioToggle">Play Music</button>
     
@@ -554,12 +625,6 @@ let isFacuMode = false;</script>
         <div class="progress-container" id="progressContainer">
             <div class="progress-bar" id="progressBar"></div>
         </div>
-        <div class="facu-toggle">
-          <label>
-            Soy Facu
-            <input type="checkbox" id="facuToggle">
-          </label>
-        </div>
     </div>
     
     <div class="results-container" id="resultsContainer">
@@ -569,9 +634,10 @@ let isFacuMode = false;</script>
         <table id="resultsTable">
             <thead>
                 <tr>
-                    <th>SKU</th>
-                    <th>Promociones</th>
+                    <th>sku</th>
+                    <th>promociones</th>
                     <th>promociones_comunidad</th>
+                    <th>categories</th>
                 </tr>
             </thead>
             <tbody></tbody>
