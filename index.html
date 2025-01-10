@@ -51,6 +51,16 @@ body {
     100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
 }
 
+.blue-glow {
+  animation: blueGlowAnimation 1s ease-in-out infinite;
+}
+
+@keyframes blueGlowAnimation {
+  0% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.7); }
+  50% { box-shadow: 0 0 20px 10px rgba(33, 150, 243, 0.7); }
+  100% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.7); }
+}
+
 .progress-container {
     width: 100%;
     height: 20px;
@@ -363,6 +373,12 @@ async function analyzeFile() {
   });
   progressContainer.style.display = 'none';
   resultsContainer.style.display = 'block';
+  const duplicatesBtn = document.querySelector('button[onclick="eliminateDuplicates()"]');
+  const orderBtn = document.querySelector('button[onclick="orderByPriority()"]');
+  const reportBtn = document.querySelector('.float-button[onclick="showReport()"]');
+  duplicatesBtn.classList.add('blue-glow');
+  orderBtn.classList.add('blue-glow');
+  reportBtn.classList.add('blue-glow');
 }
 function copyResults() {
   const resultsTable = document.getElementById('resultsTable');
@@ -383,6 +399,7 @@ function copyResults() {
   });
 }
 function eliminateDuplicates() {
+  document.querySelector('button[onclick="eliminateDuplicates()"]').classList.remove('blue-glow');
   const resultsTable = document.getElementById('resultsTable');
   const tbody = resultsTable.querySelector('tbody');
   const rows = Array.from(tbody.querySelectorAll('tr'));
@@ -419,6 +436,7 @@ function eliminateDuplicates() {
   }
 }
 function showReport() {
+  document.querySelector('.float-button[onclick="showReport()"]').classList.remove('blue-glow');
   const modal = document.getElementById('reportModal');
   const reportContent = document.getElementById('reportContent');
   let reportHTML = `
@@ -449,6 +467,7 @@ function showInstructions() {
   modal.style.display = "block";
 }
 function orderByPriority() {
+  document.querySelector('button[onclick="orderByPriority()"]').classList.remove('blue-glow');
   const resultsTable = document.getElementById('resultsTable');
   const tbody = resultsTable.querySelector('tbody');
   const rows = Array.from(tbody.querySelectorAll('tr'));
@@ -529,6 +548,7 @@ function toggleAudio() {
             <p>D and E columns are for dates.</p>
             <p>Column H is for SKU</p>
             <p>Column U is for Promo</p>
+            <p>Column V is for promociones_comunidad</p>
         </div>
     </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
