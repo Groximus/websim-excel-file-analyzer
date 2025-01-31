@@ -1,4 +1,6 @@
-<html><head><base href=".">
+<html>
+<head>
+<base href=".">
 <style>
 body {
     font-family: Arial, sans-serif;
@@ -200,9 +202,30 @@ th {
     font-size: 12px;
     color: #333;
 }
+
+.date-input {
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+    margin: 20px 0;
+    color: #333;
+    border: 2px solid #4CAF50;
+    border-radius: 4px;
+    padding: 5px;
+    width: 120px;
+}
+
+.date-display {
+    cursor: pointer;
+}
+
+.date-display:hover {
+    color: #4CAF50;
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>let importStats = {
+<script>
+let importStats = {
   successful: {
     total: 0,
     bySheet: {}
@@ -235,7 +258,8 @@ const promoPriority = {
 };
 document.addEventListener('DOMContentLoaded', function () {
   updateCurrentDate();
-  setInterval(updateCurrentDate, 1000);
+  document.getElementById('currentDate').onclick = makeEditable;
+  
   const audio = document.getElementById('fireplaceAudio');
   audio.volume = 0.5;
   const volumeSlider = document.getElementById('volumeSlider');
@@ -243,6 +267,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const audio = document.getElementById('fireplaceAudio');
     audio.volume = this.value / 100;
   });
+  
   window.onclick = function (event) {
     const reportModal = document.getElementById('reportModal');
     const instructionsModal = document.getElementById('instructionsModal');
@@ -255,13 +280,58 @@ document.addEventListener('DOMContentLoaded', function () {
   };
 });
 function updateCurrentDate() {
-  const now = new Date();
-  const day = now.getDate();
-  const month = (now.getMonth() + 1).toString().padStart(2, '0');
-  const year = now.getFullYear().toString().slice(-2);
-  const formattedDate = `${day}${month}${year}`;
-  document.getElementById('currentDate').textContent = formattedDate;
+    const now = new Date();
+    const day = now.getDate().toString().padStart(2, '0');
+    const month = (now.getMonth() + 1).toString().padStart(2, '0');
+    const year = now.getFullYear().toString().slice(-2);
+    const formattedDate = `${day}${month}${year}`;
+    document.getElementById('currentDate').textContent = formattedDate;
 }
+
+function makeEditable() {
+    const dateDisplay = document.getElementById('currentDate');
+    const currentValue = dateDisplay.textContent;
+    
+    // Create input element
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = currentValue;
+    input.className = 'date-input';
+    input.maxLength = 6;
+    
+    // Replace display with input
+    dateDisplay.parentNode.replaceChild(input, dateDisplay);
+    input.focus();
+    
+    // Handle input events
+    input.addEventListener('blur', function() {
+        const newValue = this.value.replace(/\D/g, ''); // Remove non-digits
+        if (newValue.length === 6) {
+            const container = document.createElement('div');
+            container.className = 'date-display';
+            container.id = 'currentDate';
+            container.textContent = newValue;
+            container.onclick = makeEditable;
+            this.parentNode.replaceChild(container, this);
+        } else {
+            alert('Please enter a valid 6-digit date (DDMMYY)');
+            updateCurrentDate();
+            const container = document.createElement('div');
+            container.className = 'date-display';
+            container.id = 'currentDate';
+            container.textContent = dateDisplay.textContent;
+            container.onclick = makeEditable;
+            this.parentNode.replaceChild(container, this);
+        }
+    });
+    
+    input.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            this.blur();
+        }
+    });
+}
+
 let workbook = null;
 function handleFileUpload(event) {
   const file = event.target.files[0];
@@ -524,7 +594,8 @@ function getCategories(promociones, promocionesComunidad) {
     categories.push('default category/comunidad central mas');
   }
   return categories.join(', ');
-}</script>
+}
+</script>
 </head>
 <body>
     <div class="date-display" id="currentDate"></div>
@@ -584,4 +655,5 @@ function getCategories(promociones, promocionesComunidad) {
         </div>
     </div>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
-</body></html>
+</body>
+</html>
