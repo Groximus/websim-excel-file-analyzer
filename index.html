@@ -358,6 +358,12 @@ function handleFileUpload(event) {
 }
 function transformPromoValue(value) {
   if (!value) return '';
+  
+  // If value is a number (either string or number type) and is between 10-99
+  if (!isNaN(value) && value.toString().length === 2) {
+    return value + '%';
+  }
+
   const rules = {
     '10% Dto.': '10%',
     '15% Dto.': '15%',
