@@ -1,6 +1,14 @@
-<html>
+<html lang="en">
 <head>
-<style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Promo Analyzer</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/modal.css">
+    <link rel="stylesheet" href="css/buttons.css">
+    <link rel="stylesheet" href="css/tables.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
 body {
     font-family: Arial, sans-serif;
     max-width: 800px;
@@ -222,466 +230,28 @@ th {
     color: #4CAF50;
 }
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script>
-let importStats = {
-  successful: {
-    total: 0,
-    bySheet: {}
-  },
-  failed: {
-    outsideDate: 0,
-    noPromo: 0
-  },
-  duplicates: 0
-};
-const promoPriority = {
-  '60%': 18,
-  '55%': 17,
-  '2x1': 16,
-   '2X1': 15,
-  '50%': 14,
-  '45%': 13,
-  '2da80': 12,
-  '40%': 11,
-  '2da70': 10,
-  '35%': 9,
-  '3x2': 8,
-  '2da60': 7,
-  '30%': 6,
-  '2da50': 5,
-  '25%': 4,
-  '4X3': 3,
-  '20%': 2,
-  '15%': 1,
-  '10%': 0
-};
-document.addEventListener('DOMContentLoaded', function () {
-  updateCurrentDate();
-  document.getElementById('currentDate').onclick = makeEditable;
-  
-  const audio = document.getElementById('fireplaceAudio');
-  audio.volume = 0.5;
-  const volumeSlider = document.getElementById('volumeSlider');
-  volumeSlider.addEventListener('input', function () {
-    const audio = document.getElementById('fireplaceAudio');
-    audio.volume = this.value / 100;
-  });
-  
-  window.onclick = function (event) {
-    const reportModal = document.getElementById('reportModal');
-    const instructionsModal = document.getElementById('instructionsModal');
-    if (event.target === reportModal) {
-      reportModal.style.display = "none";
-    }
-    if (event.target === instructionsModal) {
-      instructionsModal.style.display = "none";
-    }
-  };
-});
-function updateCurrentDate() {
-    const now = new Date();
-    const day = now.getDate();
-    const month = (now.getMonth() + 1).toString().padStart(2, '0');
-    const year = now.getFullYear().toString().slice(-2);
-    // If day is single digit, don't pad with zero
-    const formattedDate = `${day}${month}${year}`;
-    document.getElementById('currentDate').textContent = formattedDate;
-}
-
-function makeEditable() {
-    const dateDisplay = document.getElementById('currentDate');
-    const currentValue = dateDisplay.textContent;
-    
-    // Create input element
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.value = currentValue;
-    input.className = 'date-input';
-    input.maxLength = 6;
-    
-    // Replace display with input
-    dateDisplay.parentNode.replaceChild(input, dateDisplay);
-    input.focus();
-    
-    // Handle input events
-    input.addEventListener('blur', function() {
-        const newValue = this.value.replace(/\D/g, ''); // Remove non-digits
-        if (newValue.length >= 5 && newValue.length <= 6) {
-            const container = document.createElement('div');
-            container.className = 'date-display';
-            container.id = 'currentDate';
-            container.textContent = newValue;
-            container.onclick = makeEditable;
-            this.parentNode.replaceChild(container, this);
-        } else {
-            alert('Please enter a valid 5 or 6-digit date (DMMYY or DDMMYY)');
-            updateCurrentDate();
-            const container = document.createElement('div');
-            container.className = 'date-display';
-            container.id = 'currentDate';
-            container.textContent = dateDisplay.textContent;
-            container.onclick = makeEditable;
-            this.parentNode.replaceChild(container, this);
-        }
-    });
-    
-    input.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            this.blur();
-        }
-    });
-}
-
-let workbook = null;
-function handleFileUpload(event) {
-  const file = event.target.files[0];
-  const reader = new FileReader();
-  reader.onload = function (e) {
-    const data = new Uint8Array(e.target.result);
-    workbook = XLSX.read(data, {
-      type: 'array'
-    });
-    document.getElementById('analyzeBtn').disabled = false;
-    importStats = {
-      successful: {
-        total: 0,
-        bySheet: {}
-      },
-      failed: {
-        outsideDate: 0,
-        noPromo: 0
-      },
-      duplicates: 0
-    };
-  };
-  reader.readAsArrayBuffer(file);
-}
-function transformPromoValue(value) {
-  if (!value) return '';
-  
-  // Convert to string and uppercase for consistent comparison
-  let strValue = String(value).toUpperCase().trim();
-  
-  // If value is a number (either string or number type) and is between 10-99
-  if (!isNaN(value) && value.toString().length === 2) {
-    return value + '%';
-  }
-
-  const rules = {
-    '10% DTO.': '10%',
-    '15% DTO.': '15%',
-    '20% DTO.': '20%',
-    '25% DTO.': '25%',
-    '30% DTO.': '30%',
-    '35% DTO.': '35%',
-    '40% DTO.': '40%',
-    '45% DTO.': '45%',
-    '50% DTO.': '50%',
-    '55% DTO.': '55%',
-    '60% DTO.': '60%',
-    '0.1': '10%',
-    '0.15': '15%',
-    '0.2': '20%',
-    '0.25': '25%',
-    '0.3': '30%',
-    '0.35': '35%',
-    '0.4': '40%',
-    '0.45': '45%',
-    '0.5': '50%',
-    '0.55': '55%',
-    '0.6': '60%',
-    '2DA AL 70%': '2da70',
-    '2DA AL 60%': '2da60',
-    '2DA AL 50%': '2da50',
-    '2DA AL 80%': '2da80',
-    '2DO AL 70%': '2da70',
-    '2DO AL 60%': '2da60',
-    '2DO AL 50%': '2da50',
-    '2DO AL 80%': '2da80'
-  };
-
-  // Check against uppercase keys
-  for (let key in rules) {
-    if (strValue === key) {
-      return rules[key];
-    }
-  }
-  
-  // Return the original value if no match found
-  return value;
-}
-
-async function analyzeFile() {
-    if (!workbook) return;
-    playMusicIfNotPlaying();
-    const progressContainer = document.getElementById('progressContainer');
-    const progressBar = document.getElementById('progressBar');
-    const resultsContainer = document.getElementById('resultsContainer');
-    const resultsTable = document.getElementById('resultsTable');
-    const tbody = resultsTable.querySelector('tbody');
-    progressContainer.style.display = 'block';
-    resultsContainer.style.display = 'none';
-    tbody.innerHTML = '';
-    
-    const currentDateText = document.getElementById('currentDate').textContent;
-    const currentDate = parseDateValue(currentDateText);
-    
-    if (!currentDate) {
-        alert('Please enter a valid current date.');
-        progressContainer.style.display = 'none';
-        return;
-    }
-    
-    let progress = 0;
-    const results = [];
-    
-    for (let sheetName of workbook.SheetNames) {
-        const sheet = workbook.Sheets[sheetName];
-        const data = XLSX.utils.sheet_to_json(sheet, { header: 'A' });
-        importStats.successful.bySheet[sheetName] = 0;
-        
-        for (let i = 1; i < data.length; i++) {
-            const row = data[i];
-            if (!row['H']) {
-                continue;
-            }
-            
-            const startDate = parseDateValue(row['D']);
-            const endDate = parseDateValue(row['E']);
-            const promoValue = row['U'];
-            
-            if (startDate && endDate && currentDate >= startDate && currentDate <= endDate) {
-                if (promoValue) {
-                    results.push({
-                        sku: row['H'],
-                        promociones: transformPromoValue(promoValue),
-                        promociones_comunidad: transformPromoValue(row['V']),
-                        categories: getCategories(transformPromoValue(promoValue), transformPromoValue(row['V']))
-                    });
-                    importStats.successful.bySheet[sheetName]++;
-                    importStats.successful.total++;
-                } else {
-                    importStats.failed.noPromo++;
-                }
-            } else {
-                importStats.failed.outsideDate++;
-            }
-            
-            progress = (i / (data.length - 1)) * 100;
-            progressBar.style.width = progress + '%';
-            await new Promise(resolve => setTimeout(resolve, 10));
-        }
-    }
-    
-    results.forEach(result => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td>${result.sku || ''}</td>
-            <td>${result.promociones || ''}</td>
-            <td>${result.promociones_comunidad || ''}</td>
-            <td>${result.categories || ''}</td>
-        `;
-        tbody.appendChild(tr);
-    });
-    progressContainer.style.display = 'none';
-    resultsContainer.style.display = 'block';
-    const duplicatesBtn = document.querySelector('button[onclick="eliminateDuplicates()"]');
-    const orderBtn = document.querySelector('button[onclick="orderByPriority()"]');
-    const reportBtn = document.querySelector('.float-button[onclick="showReport()"]');
-    duplicatesBtn.classList.add('blue-glow');
-    orderBtn.classList.add('blue-glow');
-    reportBtn.classList.add('blue-glow');
-}
-
-function copyResults() {
-  const resultsTable = document.getElementById('resultsTable');
-  const rows = Array.from(resultsTable.querySelectorAll('tr'));
-  let copyText = '';
-  rows.forEach(row => {
-    const cells = Array.from(row.querySelectorAll('th, td'));
-    copyText += cells.map(cell => cell.textContent).join(';') + '\n';
-  });
-  navigator.clipboard.writeText(copyText).then(() => {
-    playMusicIfNotPlaying();
-    const copyButton = document.querySelector('.results-container .button');
-    copyButton.classList.add('glow');
-    setTimeout(() => {
-      copyButton.classList.remove('glow');
-    }, 1000);
-  }).catch(err => {
-    console.error('Failed to copy results:', err);
-  });
-}
-
-function eliminateDuplicates() {
-  playMusicIfNotPlaying();
-  document.querySelector('button[onclick="eliminateDuplicates()"]').classList.remove('blue-glow');
-  const resultsTable = document.getElementById('resultsTable');
-  const tbody = resultsTable.querySelector('tbody');
-  const rows = Array.from(tbody.querySelectorAll('tr'));
-  const skuMap = new Map();
-  importStats.duplicates = 0;
-  rows.forEach(row => {
-    const sku = row.cells[0].textContent;
-    const promo = row.cells[1].textContent;
-    const promoComunidad = row.cells[2].textContent;
-    if (skuMap.has(sku)) {
-      importStats.duplicates++;
-      const [existingPromo, existingPromoComunidad] = skuMap.get(sku);
-      const existingPriority = promoPriority[existingPromo] || 0;
-      const newPriority = promoPriority[promo] || 0;
-      if (newPriority > existingPriority) {
-        skuMap.set(sku, [promo, promoComunidad]);
-      }
-    } else {
-      skuMap.set(sku, [promo, promoComunidad]);
-    }
-  });
-  tbody.innerHTML = '';
-  skuMap.forEach(([promo, promoComunidad], sku) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-            <td>${sku}</td>
-            <td>${promo}</td>
-            <td>${promoComunidad}</td>
-            <td>${getCategories(promo, promoComunidad)}</td>
-        `;
-    tbody.appendChild(tr);
-  });
-  if (document.getElementById('reportModal').style.display === 'block') {
-    showReport();
-  }
-}
-
-function showReport() {
-  playMusicIfNotPlaying();
-  document.querySelector('.float-button[onclick="showReport()"]').classList.remove('blue-glow');
-  const modal = document.getElementById('reportModal');
-  const reportContent = document.getElementById('reportContent');
-  let reportHTML = `
-        <div class="report-section">
-            <h3>Successful Imports</h3>
-            <p>Total matches: ${importStats.successful.total}</p>
-            <h4>Matches by Sheet:</h4>
-            <ul>
-    `;
-  for (let sheet in importStats.successful.bySheet) {
-    reportHTML += `<li>${sheet}: ${importStats.successful.bySheet[sheet]} rows</li>`;
-  }
-  reportHTML += `
-            </ul>
-        </div>
-        <div class="report-section">
-            <h3>Failed Imports</h3>
-            <p>Rows outside current date: ${importStats.failed.outsideDate}</p>
-            <p>No promo found: ${importStats.failed.noPromo}</p>
-            <p>Duplicated SKUs found: ${importStats.duplicates}</p>
-        </div>
-    `;
-  reportContent.innerHTML = reportHTML;
-  modal.style.display = "block";
-}
-
-function showInstructions() {
-  playMusicIfNotPlaying();
-  const modal = document.getElementById('instructionsModal');
-  modal.style.display = "block";
-}
-
-function orderByPriority() {
-  playMusicIfNotPlaying();
-  document.querySelector('button[onclick="orderByPriority()"]').classList.remove('blue-glow');
-  const resultsTable = document.getElementById('resultsTable');
-  const tbody = resultsTable.querySelector('tbody');
-  const rows = Array.from(tbody.querySelectorAll('tr'));
-  rows.sort((a, b) => {
-    const promoA = a.cells[1].textContent.toUpperCase().trim();
-    const promoB = b.cells[1].textContent.toUpperCase().trim();
-    const priorityA = promoPriority[promoA] || 0;
-    const priorityB = promoPriority[promoB] || 0;
-    return priorityB - priorityA;
-  });
-  tbody.innerHTML = '';
-  rows.forEach(row => tbody.appendChild(row));
-}
-
-let isPlaying = false;
-function toggleAudio() {
-  const audio = document.getElementById('fireplaceAudio');
-  const toggleButton = document.getElementById('audioToggle');
-  if (isPlaying) {
-    audio.pause();
-    toggleButton.textContent = 'Play Music';
-  } else {
-    audio.play();
-    toggleButton.textContent = 'Pause Music';
-  }
-  isPlaying = !isPlaying;
-}
-
-function playMusicIfNotPlaying() {
-  if (!isPlaying) {
-    const audio = document.getElementById('fireplaceAudio');
-    const toggleButton = document.getElementById('audioToggle');
-    audio.play();
-    toggleButton.textContent = 'Pause Music';
-    isPlaying = true;
-  }
-}
-
-function getCategories(promociones, promocionesComunidad) {
-  let categories = [];
-  if (String(promociones).toUpperCase().trim() === '2X1') {
-    categories.push('default category/ofertas/especial 2x1');
-  }
-  if (promocionesComunidad && String(promocionesComunidad).trim()) {
-    categories.push('default category/comunidad central mas');
-  }
-  return categories.join(', ');
-}
-
-function parseDateValue(dateValue) {
-    if (!dateValue) return null;
-    dateValue = dateValue.toString().trim();
-    let day, month, year;
-
-    if (dateValue.length === 5) {
-        day = parseInt(dateValue.substring(0, 1), 10);
-        month = parseInt(dateValue.substring(1, 3), 10) - 1;
-        year = 2000 + parseInt(dateValue.substring(3, 5), 10);
-    } else if (dateValue.length === 6) {
-        day = parseInt(dateValue.substring(0, 2), 10);
-        month = parseInt(dateValue.substring(2, 4), 10) - 1;
-        year = 2000 + parseInt(dateValue.substring(4, 6), 10);
-    } else {
-        return null;
-    }
-
-    return new Date(year, month, day);
-}
-
-</script>
 </head>
 <body>
     <div class="date-display" id="currentDate"></div>
+    
     <audio id="fireplaceAudio" loop>
         <source src="https://file.garden/ZvNeJ8o8RW_wobQz/God%20game/fireplace.mp3" type="audio/mp3">
     </audio>
+    
     <div class="volume-control">
         <span class="volume-label">Volume</span>
         <input type="range" id="volumeSlider" min="0" max="100" value="50">
     </div>
-    <button class="button" onclick="toggleAudio()" id="audioToggle">Play Music</button>
+    <button class="button" onclick="audioController.toggleAudio()" id="audioToggle">Play Music</button>
     
     <div class="float-button-container">
-        <button class="button float-button" onclick="showReport()">Show Report</button>
-        <button class="button float-button" onclick="showInstructions()">Show Instructions</button>
+        <button class="button float-button" onclick="ui.showReport()">Show Report</button>
+        <button class="button float-button" onclick="ui.showInstructions()">Show Instructions</button>
     </div>
     
     <div class="upload-section">
-        <input type="file" accept=".xlsx" onchange="handleFileUpload(event)">
-        <button class="button" id="analyzeBtn" onclick="analyzeFile()" disabled>Analyze</button>
+        <input type="file" accept=".xlsx" id="fileInput" onchange="fileProcessor.handleFileUpload(event)">
+        <button class="button" id="analyzeBtn" onclick="fileProcessor.analyzeFile()" disabled>Analyze</button>
         
         <div class="progress-container" id="progressContainer">
             <div class="progress-bar" id="progressBar"></div>
@@ -689,9 +259,9 @@ function parseDateValue(dateValue) {
     </div>
     
     <div class="results-container" id="resultsContainer">
-        <button class="button" onclick="copyResults()">Copy Results</button>
-        <button class="button" onclick="eliminateDuplicates()">Eliminate Duplicates</button>
-        <button class="button" onclick="orderByPriority()">Order by Priority</button>
+        <button class="button" onclick="resultsHandler.copyResults()">Copy Results</button>
+        <button class="button" onclick="resultsHandler.eliminateDuplicates()">Eliminate Duplicates</button>
+        <button class="button" onclick="resultsHandler.orderByPriority()">Order by Priority</button>
         <table id="resultsTable">
             <thead>
                 <tr>
@@ -720,6 +290,8 @@ function parseDateValue(dateValue) {
             <p>Column V is for promociones_comunidad</p>
         </div>
     </div>
+
+    <script type="module" src="js/main.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
