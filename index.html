@@ -396,20 +396,23 @@ function transformPromoValue(value) {
 }
 
 function parseDateValue(dateValue) {
-    if (!dateValue) return 0;
+    if (!dateValue) return null;
     dateValue = dateValue.toString().trim();
-    
-    // If it's a 5-digit date, parse it as DMMYY
-    // If it's a 6-digit date, parse it as DDMMYY
+    let day, month, year;
+
     if (dateValue.length === 5) {
-        const day = parseInt(dateValue.substring(0, 1));
-        const month = dateValue.substring(1, 3);
-        const year = dateValue.substring(3, 5);
-        return parseInt(`0${day}${month}${year}`); // Convert to 6-digit format
+        day = parseInt(dateValue.substring(0, 1), 10);
+        month = parseInt(dateValue.substring(1, 3), 10) - 1;
+        year = 2000 + parseInt(dateValue.substring(3, 5), 10);
     } else if (dateValue.length === 6) {
-        return parseInt(dateValue);
+        day = parseInt(dateValue.substring(0, 2), 10);
+        month = parseInt(dateValue.substring(2, 4), 10) - 1;
+        year = 2000 + parseInt(dateValue.substring(4, 6), 10);
+    } else {
+        return null;
     }
-    return 0;
+
+    return new Date(year, month, day);
 }
 
 async function analyzeFile() {
@@ -426,6 +429,12 @@ async function analyzeFile() {
     
     const currentDateText = document.getElementById('currentDate').textContent;
     const currentDate = parseDateValue(currentDateText);
+    
+    if (!currentDate) {
+        alert('Please enter a valid current date.');
+        progressContainer.style.display = 'none';
+        return;
+    }
     
     let progress = 0;
     const results = [];
@@ -445,8 +454,7 @@ async function analyzeFile() {
             const endDate = parseDateValue(row['E']);
             const promoValue = row['U'];
             
-            // Compare the normalized 6-digit dates
-            if (currentDate >= startDate && currentDate <= endDate) {
+            if (startDate && endDate && currentDate >= startDate && currentDate <= endDate) {
                 if (promoValue) {
                     results.push({
                         sku: row['H'],
@@ -463,20 +471,20 @@ async function analyzeFile() {
                 importStats.failed.outsideDate++;
             }
             
-            progress = i / (data.length - 1) * 100;
+            progress = (i / (data.length - 1)) * 100;
             progressBar.style.width = progress + '%';
             await new Promise(resolve => setTimeout(resolve, 10));
         }
     }
-
+    
     results.forEach(result => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
-                <td>${result.sku || ''}</td>
-                <td>${result.promociones || ''}</td>
-                <td>${result.promociones_comunidad || ''}</td>
-                <td>${result.categories || ''}</td>
-            `;
+            <td>${result.sku || ''}</td>
+            <td>${result.promociones || ''}</td>
+            <td>${result.promociones_comunidad || ''}</td>
+            <td>${result.categories || ''}</td>
+        `;
         tbody.appendChild(tr);
     });
     progressContainer.style.display = 'none';
