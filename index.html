@@ -359,23 +359,26 @@ function handleFileUpload(event) {
 function transformPromoValue(value) {
   if (!value) return '';
   
+  // Convert to string and uppercase for consistent comparison
+  let strValue = String(value).toUpperCase().trim();
+  
   // If value is a number (either string or number type) and is between 10-99
   if (!isNaN(value) && value.toString().length === 2) {
     return value + '%';
   }
 
   const rules = {
-    '10% Dto.': '10%',
-    '15% Dto.': '15%',
-    '20% Dto.': '20%',
-    '25% Dto.': '25%',
-    '30% Dto.': '30%',
-    '35% Dto.': '35%',
-    '40% Dto.': '40%',
-    '45% Dto.': '45%',
-    '50% Dto.': '50%',
-    '55% Dto.': '55%',
-    '60% Dto.': '60%',
+    '10% DTO.': '10%',
+    '15% DTO.': '15%',
+    '20% DTO.': '20%',
+    '25% DTO.': '25%',
+    '30% DTO.': '30%',
+    '35% DTO.': '35%',
+    '40% DTO.': '40%',
+    '45% DTO.': '45%',
+    '50% DTO.': '50%',
+    '55% DTO.': '55%',
+    '60% DTO.': '60%',
     '0.1': '10%',
     '0.15': '15%',
     '0.2': '20%',
@@ -387,36 +390,25 @@ function transformPromoValue(value) {
     '0.5': '50%',
     '0.55': '55%',
     '0.6': '60%',
-    '2da al 70%': '2da70',
-    '2da al 60%': '2da60',
-    '2da al 50%': '2da50',
-    '2da al 80%': '2da80',
-    '2do al 70%': '2da70',
-    '2do al 60%': '2da60',
-    '2do al 50%': '2da50',
-    '2do al 80%': '2da80'
+    '2DA AL 70%': '2da70',
+    '2DA AL 60%': '2da60',
+    '2DA AL 50%': '2da50',
+    '2DA AL 80%': '2da80',
+    '2DO AL 70%': '2da70',
+    '2DO AL 60%': '2da60',
+    '2DO AL 50%': '2da50',
+    '2DO AL 80%': '2da80'
   };
-  return rules[value] || value;
-}
 
-function parseDateValue(dateValue) {
-    if (!dateValue) return null;
-    dateValue = dateValue.toString().trim();
-    let day, month, year;
-
-    if (dateValue.length === 5) {
-        day = parseInt(dateValue.substring(0, 1), 10);
-        month = parseInt(dateValue.substring(1, 3), 10) - 1;
-        year = 2000 + parseInt(dateValue.substring(3, 5), 10);
-    } else if (dateValue.length === 6) {
-        day = parseInt(dateValue.substring(0, 2), 10);
-        month = parseInt(dateValue.substring(2, 4), 10) - 1;
-        year = 2000 + parseInt(dateValue.substring(4, 6), 10);
-    } else {
-        return null;
+  // Check against uppercase keys
+  for (let key in rules) {
+    if (strValue === key) {
+      return rules[key];
     }
-
-    return new Date(year, month, day);
+  }
+  
+  // Return the original value if no match found
+  return value;
 }
 
 async function analyzeFile() {
@@ -603,8 +595,8 @@ function orderByPriority() {
   const tbody = resultsTable.querySelector('tbody');
   const rows = Array.from(tbody.querySelectorAll('tr'));
   rows.sort((a, b) => {
-    const promoA = a.cells[1].textContent;
-    const promoB = b.cells[1].textContent;
+    const promoA = a.cells[1].textContent.toUpperCase().trim();
+    const promoB = b.cells[1].textContent.toUpperCase().trim();
     const priorityA = promoPriority[promoA] || 0;
     const priorityB = promoPriority[promoB] || 0;
     return priorityB - priorityA;
@@ -639,14 +631,35 @@ function playMusicIfNotPlaying() {
 
 function getCategories(promociones, promocionesComunidad) {
   let categories = [];
-  if (promociones === '2x1') {
+  if (String(promociones).toUpperCase().trim() === '2X1') {
     categories.push('default category/ofertas/especial 2x1');
   }
-  if (promocionesComunidad) {
+  if (promocionesComunidad && String(promocionesComunidad).trim()) {
     categories.push('default category/comunidad central mas');
   }
   return categories.join(', ');
 }
+
+function parseDateValue(dateValue) {
+    if (!dateValue) return null;
+    dateValue = dateValue.toString().trim();
+    let day, month, year;
+
+    if (dateValue.length === 5) {
+        day = parseInt(dateValue.substring(0, 1), 10);
+        month = parseInt(dateValue.substring(1, 3), 10) - 1;
+        year = 2000 + parseInt(dateValue.substring(3, 5), 10);
+    } else if (dateValue.length === 6) {
+        day = parseInt(dateValue.substring(0, 2), 10);
+        month = parseInt(dateValue.substring(2, 4), 10) - 1;
+        year = 2000 + parseInt(dateValue.substring(4, 6), 10);
+    } else {
+        return null;
+    }
+
+    return new Date(year, month, day);
+}
+
 </script>
 </head>
 <body>
