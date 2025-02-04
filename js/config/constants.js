@@ -1,3 +1,10 @@
+/*
+ * constants.js
+ * Defines configuration constants for the application.
+ * Currently contains the promotion priority mapping used for sorting and comparing
+ * different types of promotions. The higher the number, the higher the priority.
+ */
+
 export const promoPriority = {
     '60%': 18,
     '55%': 17,

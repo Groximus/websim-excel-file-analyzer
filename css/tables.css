@@ -1,3 +1,9 @@
+/*
+ * tables.css
+ * Contains styles for table elements used throughout the application.
+ * Provides consistent table formatting with borders, padding, and header styling.
+ */
+
 table {
     width: 100%;
     border-collapse: collapse;

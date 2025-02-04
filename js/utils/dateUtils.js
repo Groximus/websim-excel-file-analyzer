@@ -1,3 +1,10 @@
+/*
+ * dateUtils.js
+ * Utility functions for date handling and manipulation.
+ * Provides functionality for parsing dates in DMMYY or DDMMYY format
+ * and updating the current date display in the UI.
+ */
+
 export function parseDateValue(dateValue) {
     if (!dateValue) return null;
     dateValue = dateValue.toString().trim();

@@ -1,3 +1,10 @@
+/*
+ * main.js
+ * Application entry point and initialization.
+ * Sets up event listeners, initializes components, and coordinates
+ * the interaction between different modules of the application.
+ */
+
 import { fileProcessor } from './controllers/fileProcessor.js';
 import { resultsHandler } from './controllers/resultsHandler.js';
 import { ui } from './controllers/uiController.js';

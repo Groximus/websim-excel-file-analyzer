@@ -1,3 +1,10 @@
+/*
+ * modal.css
+ * Styles for modal windows used in the application.
+ * Handles the overlay effect, positioning, and styling of modal dialogs
+ * including report sections and headings within modals.
+ */
+
 .modal {
     display: none;
     position: fixed;

@@ -1,3 +1,10 @@
+/*
+ * uiController.js
+ * Main UI controller that handles all user interface interactions and updates.
+ * Manages progress bars, results display, modal windows, and button highlighting.
+ * Acts as a central hub for coordinating visual updates across the application.
+ */
+
 import { audioController } from './audioController.js';
 import { importStats } from '../models/stats.js';
 import { getCategories } from '../utils/promoUtils.js';

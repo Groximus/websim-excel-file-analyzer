@@ -1,3 +1,10 @@
+/*
+ * fileProcessor.js
+ * Handles all file processing operations including Excel file reading and parsing.
+ * Processes worksheets, validates dates, and extracts promotion information.
+ * Coordinates with other controllers to update UI and track statistics.
+ */
+
 import { parseDateValue } from '../utils/dateUtils.js';
 import { transformPromoValue, getCategories } from '../utils/promoUtils.js';
 import { audioController } from './audioController.js';

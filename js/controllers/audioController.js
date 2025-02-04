@@ -1,3 +1,10 @@
+/*
+ * audioController.js
+ * Manages audio playback functionality in the application.
+ * Controls background music playback, volume adjustment,
+ * and audio state management.
+ */
+
 class AudioController {
     constructor() {
         this.isPlaying = false;

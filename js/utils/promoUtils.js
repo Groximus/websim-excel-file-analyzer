@@ -1,3 +1,10 @@
+/*
+ * promoUtils.js
+ * Utility functions for handling promotion-related operations.
+ * Provides functionality for transforming promotion values to standard format
+ * and determining categories based on promotion types.
+ */
+
 export function transformPromoValue(value) {
     if (!value) return '';
     

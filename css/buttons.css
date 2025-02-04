@@ -1,3 +1,10 @@
+/*
+ * buttons.css
+ * Defines styles for all button elements in the application.
+ * Includes normal button states, hover effects, animations,
+ * and specialized button types like floating buttons.
+ */
+
 .button {
     background-color: #4CAF50;
     color: white;

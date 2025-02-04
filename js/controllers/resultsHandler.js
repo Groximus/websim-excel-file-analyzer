@@ -1,3 +1,10 @@
+/*
+ * resultsHandler.js
+ * Manages operations on the processed results.
+ * Handles operations like duplicate elimination, priority-based sorting,
+ * and copying results to clipboard.
+ */
+
 import { promoPriority } from '../config/constants.js';
 import { audioController } from './audioController.js';
 import { importStats } from '../models/stats.js';

@@ -1,3 +1,10 @@
+/*
+ * stats.js
+ * Data model for tracking import statistics.
+ * Maintains counts of successful and failed imports,
+ * as well as tracking duplicates and results by worksheet.
+ */
+
 class ImportStats {
     constructor() {
         this.reset();

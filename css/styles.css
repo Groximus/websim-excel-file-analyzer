@@ -1,3 +1,10 @@
+/*
+ * styles.css
+ * Main stylesheet containing global styles and layout definitions.
+ * Defines the overall look and feel of the application including
+ * typography, spacing, colors, and responsive design rules.
+ */
+
 body {
     font-family: Arial, sans-serif;
     max-width: 800px;
