@@ -10,6 +10,11 @@ import { resultsHandler } from './controllers/resultsHandler.js';
 import { ui } from './controllers/uiController.js';
 import { updateCurrentDate } from './utils/dateUtils.js';
 
+// Make controllers globally available for HTML onclick handlers
+window.ui = ui;
+window.resultsHandler = resultsHandler;
+window.fileProcessor = fileProcessor;
+
 document.addEventListener('DOMContentLoaded', function () {
     updateCurrentDate();
     document.getElementById('currentDate').onclick = makeEditable;
@@ -36,14 +41,6 @@ document.addEventListener('DOMContentLoaded', function () {
             instructionsModal.style.display = "none";
         }
     };
-    
-    // Make global functions available
-    window.analyzeFile = () => fileProcessor.analyzeFile();
-    window.showReport = () => ui.showReport();
-    window.showInstructions = () => ui.showInstructions();
-    window.eliminateDuplicates = () => resultsHandler.eliminateDuplicates();
-    window.orderByPriority = () => resultsHandler.orderByPriority();
-    window.copyResults = () => resultsHandler.copyResults();
 });
 
 function makeEditable() {
