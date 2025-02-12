@@ -8,34 +8,46 @@
 class AudioController {
     constructor() {
         this.isPlaying = false;
-        this.playPromise = null;
+        this.audio = null;
 
         // Set up audio element when controller is instantiated
         document.addEventListener('DOMContentLoaded', () => {
-            const audio = document.getElementById('fireplaceAudio');
-            if (audio) {
-                audio.loop = true; // Ensure loop is set
-                audio.volume = 0.5; // Set initial volume
+            this.audio = document.getElementById('fireplaceAudio');
+            if (this.audio) {
+                this.audio.loop = true;
+                this.audio.volume = 0.5;
+            }
+            
+            // Set up volume control
+            const volumeSlider = document.getElementById('volumeSlider');
+            if (volumeSlider) {
+                volumeSlider.addEventListener('input', () => {
+                    if (this.audio) {
+                        this.audio.volume = volumeSlider.value / 100;
+                    }
+                });
             }
         });
     }
 
     async toggleAudio() {
-        const audio = document.getElementById('fireplaceAudio');
+        if (!this.audio) {
+            this.audio = document.getElementById('fireplaceAudio');
+            if (!this.audio) return;
+        }
+
         const toggleButton = document.getElementById('audioToggle');
-        
-        if (!audio || !toggleButton) return;
-        
+        if (!toggleButton) return;
+
         try {
             if (this.isPlaying) {
-                if (this.playPromise) {
-                    await this.playPromise;
-                }
-                audio.pause();
+                this.audio.pause();
                 toggleButton.textContent = 'Play Music';
                 this.isPlaying = false;
             } else {
-                await this.playMusicIfNotPlaying();
+                await this.audio.play();
+                toggleButton.textContent = 'Pause Music';
+                this.isPlaying = true;
             }
         } catch (error) {
             console.error('Error toggling audio:', error);
@@ -43,20 +55,20 @@ class AudioController {
     }
 
     async playMusicIfNotPlaying() {
-        const audio = document.getElementById('fireplaceAudio');
+        if (!this.audio) {
+            this.audio = document.getElementById('fireplaceAudio');
+            if (!this.audio) return;
+        }
+
+        if (this.isPlaying) return;
+
         const toggleButton = document.getElementById('audioToggle');
         
-        if (!audio || !toggleButton || this.isPlaying) return;
-
         try {
-            // Reset the audio to start if it was previously paused
-            if (audio.currentTime > 0) {
-                audio.currentTime = 0;
+            await this.audio.play();
+            if (toggleButton) {
+                toggleButton.textContent = 'Pause Music';
             }
-            
-            this.playPromise = audio.play();
-            await this.playPromise;
-            toggleButton.textContent = 'Pause Music';
             this.isPlaying = true;
         } catch (error) {
             console.error('Error playing audio:', error);
