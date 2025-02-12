@@ -8,29 +8,43 @@
 class AudioController {
     constructor() {
         this.isPlaying = false;
+        this.playPromise = null;
     }
 
-    toggleAudio() {
+    async toggleAudio() {
         const audio = document.getElementById('fireplaceAudio');
         const toggleButton = document.getElementById('audioToggle');
         
-        if (this.isPlaying) {
-            audio.pause();
-            toggleButton.textContent = 'Play Music';
-        } else {
-            audio.play();
-            toggleButton.textContent = 'Pause Music';
+        try {
+            if (this.isPlaying) {
+                if (this.playPromise) {
+                    await this.playPromise;
+                }
+                audio.pause();
+                toggleButton.textContent = 'Play Music';
+            } else {
+                this.playPromise = audio.play();
+                await this.playPromise;
+                toggleButton.textContent = 'Pause Music';
+            }
+            this.isPlaying = !this.isPlaying;
+        } catch (error) {
+            console.error('Error toggling audio:', error);
         }
-        this.isPlaying = !this.isPlaying;
     }
 
-    playMusicIfNotPlaying() {
+    async playMusicIfNotPlaying() {
         if (!this.isPlaying) {
             const audio = document.getElementById('fireplaceAudio');
             const toggleButton = document.getElementById('audioToggle');
-            audio.play();
-            toggleButton.textContent = 'Pause Music';
-            this.isPlaying = true;
+            try {
+                this.playPromise = audio.play();
+                await this.playPromise;
+                toggleButton.textContent = 'Pause Music';
+                this.isPlaying = true;
+            } catch (error) {
+                console.error('Error playing audio:', error);
+            }
         }
     }
 }
