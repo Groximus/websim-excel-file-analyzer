@@ -10,6 +10,25 @@ import { importStats } from '../models/stats.js';
 import { getCategories } from '../utils/promoUtils.js';
 
 class UIController {
+    constructor() {
+        // Initialize modal elements reference on class instantiation
+        document.addEventListener('DOMContentLoaded', () => {
+            this.reportModal = document.getElementById('reportModal');
+            this.reportContent = document.getElementById('reportContent');
+            this.instructionsModal = document.getElementById('instructionsModal');
+            
+            // Set up modal click handlers
+            window.onclick = (event) => {
+                if (event.target === this.reportModal) {
+                    this.reportModal.style.display = "none";
+                }
+                if (event.target === this.instructionsModal) {
+                    this.instructionsModal.style.display = "none";
+                }
+            };
+        });
+    }
+
     showProgress() {
         const progressContainer = document.getElementById('progressContainer');
         const resultsContainer = document.getElementById('resultsContainer');
@@ -60,11 +79,16 @@ class UIController {
     }
 
     showReport() {
+        if (!this.reportModal || !this.reportContent) {
+            console.error('Report modal elements not found');
+            return;
+        }
+
         audioController.playMusicIfNotPlaying();
-        document.querySelector('.float-button[onclick="ui.showReport()"]').classList.remove('blue-glow');
-        
-        const modal = document.getElementById('reportModal');
-        const reportContent = document.getElementById('reportContent');
+        const reportBtn = document.querySelector('.float-button[onclick="ui.showReport()"]');
+        if (reportBtn) {
+            reportBtn.classList.remove('blue-glow');
+        }
         
         let reportHTML = `
             <div class="report-section">
@@ -89,14 +113,17 @@ class UIController {
             </div>
         `;
         
-        reportContent.innerHTML = reportHTML;
-        modal.style.display = "block";
+        this.reportContent.innerHTML = reportHTML;
+        this.reportModal.style.display = "block";
     }
 
     showInstructions() {
+        if (!this.instructionsModal) {
+            console.error('Instructions modal element not found');
+            return;
+        }
         audioController.playMusicIfNotPlaying();
-        const modal = document.getElementById('instructionsModal');
-        modal.style.display = "block";
+        this.instructionsModal.style.display = "block";
     }
 
     updateTableWithDeduplicated(skuMap) {
@@ -114,7 +141,7 @@ class UIController {
             tbody.appendChild(tr);
         });
         
-        if (document.getElementById('reportModal').style.display === 'block') {
+        if (this.reportModal && this.reportModal.style.display === 'block') {
             this.showReport();
         }
     }

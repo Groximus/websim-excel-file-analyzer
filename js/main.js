@@ -9,11 +9,13 @@ import { fileProcessor } from './controllers/fileProcessor.js';
 import { resultsHandler } from './controllers/resultsHandler.js';
 import { ui } from './controllers/uiController.js';
 import { updateCurrentDate } from './utils/dateUtils.js';
+import { audioController } from './controllers/audioController.js';
 
 // Make controllers globally available for HTML onclick handlers
 window.ui = ui;
 window.resultsHandler = resultsHandler;
 window.fileProcessor = fileProcessor;
+window.audioController = audioController;
 
 document.addEventListener('DOMContentLoaded', function () {
     updateCurrentDate();
@@ -30,17 +32,6 @@ document.addEventListener('DOMContentLoaded', function () {
     
     const fileInput = document.getElementById('fileInput');
     fileInput.addEventListener('change', (event) => fileProcessor.handleFileUpload(event));
-    
-    window.onclick = function (event) {
-        const reportModal = document.getElementById('reportModal');
-        const instructionsModal = document.getElementById('instructionsModal');
-        if (event.target === reportModal) {
-            reportModal.style.display = "none";
-        }
-        if (event.target === instructionsModal) {
-            instructionsModal.style.display = "none";
-        }
-    };
 });
 
 function makeEditable() {
