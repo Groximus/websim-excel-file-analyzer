@@ -1,10 +1,11 @@
 /*
  * styles.css
- * Main stylesheet containing global styles and layout definitions.
- * Defines the overall look and feel of the application including
- * typography, spacing, colors, and responsive design rules.
+ * Main stylesheet containing all styles for the application.
+ * Combines styles from previous buttons.css, modal.css, tables.css, and styles.css
+ * Organized into logical sections with clear commenting for maintainability.
  */
 
+/* Global Styles */
 body {
     font-family: Arial, sans-serif;
     max-width: 800px;
@@ -13,6 +14,7 @@ body {
     background-color: #f5f5f5;
 }
 
+/* Date Display Styles */
 .date-display {
     text-align: center;
     font-size: 24px;
@@ -38,6 +40,7 @@ body {
     width: 120px;
 }
 
+/* Upload Section Styles */
 .upload-section {
     background-color: white;
     padding: 20px;
@@ -46,6 +49,7 @@ body {
     margin-bottom: 20px;
 }
 
+/* Progress Bar Styles */
 .progress-container {
     width: 100%;
     height: 20px;
@@ -63,6 +67,7 @@ body {
     transition: width 0.3s ease-in-out;
 }
 
+/* Results Container Styles */
 .results-container {
     display: none;
     background-color: white;
@@ -71,6 +76,63 @@ body {
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
+/* Button Styles */
+.button {
+    background-color: #4CAF50;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 10px 0;
+    transition: all 0.3s ease;
+}
+
+.button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}
+
+.button.glow {
+    animation: glowAnimation 1s ease-in-out;
+}
+
+@keyframes glowAnimation {
+    0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+    50% { box-shadow: 0 0 20px 10px rgba(76, 175, 80, 0.7); }
+    100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+}
+
+.blue-glow {
+    animation: blueGlowAnimation 1s ease-in-out infinite;
+}
+
+@keyframes blueGlowAnimation {
+    0% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.7); }
+    50% { box-shadow: 0 0 20px 10px rgba(33, 150, 243, 0.7); }
+    100% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.7); }
+}
+
+/* Floating Button Styles */
+.float-button-container {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+#audioToggle {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+/* Volume Control Styles */
 .volume-control {
     position: fixed;
     bottom: 60px;
@@ -115,4 +177,54 @@ body {
 .volume-label {
     font-size: 12px;
     color: #333;
+}
+
+/* Modal Styles */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+    z-index: 1001;
+}
+
+.modal-content {
+    background-color: white;
+    margin: 50px auto;
+    padding: 20px;
+    width: 80%;
+    max-width: 600px;
+    border-radius: 8px;
+    position: relative;
+}
+
+.report-section {
+    margin-bottom: 20px;
+}
+
+.report-section h3 {
+    color: #4CAF50;
+    border-bottom: 2px solid #4CAF50;
+    padding-bottom: 5px;
+}
+
+/* Table Styles */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+
+th {
+    background-color: #4CAF50;
+    color: white;
 }
