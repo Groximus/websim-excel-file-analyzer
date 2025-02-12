@@ -12,6 +12,9 @@ class AudioController {
         
         // Initialize YouTube player when API is ready
         window.onYouTubeIframeAPIReady = () => {
+            const playerDiv = document.getElementById('player');
+            if (!playerDiv) return;
+            
             this.player = new YT.Player('player', {
                 height: '0',
                 width: '0',
@@ -29,10 +32,11 @@ class AudioController {
             });
         };
 
-        // Set up volume control
+        // Set up volume control after DOM is loaded
         document.addEventListener('DOMContentLoaded', () => {
             const volumeSlider = document.getElementById('volumeSlider');
             if (volumeSlider) {
+                volumeSlider.value = 50; // Set initial volume
                 volumeSlider.addEventListener('input', () => {
                     if (this.player && this.player.setVolume) {
                         this.player.setVolume(volumeSlider.value);
@@ -45,7 +49,7 @@ class AudioController {
     onPlayerReady(event) {
         // Set initial volume
         const volumeSlider = document.getElementById('volumeSlider');
-        if (volumeSlider) {
+        if (volumeSlider && this.player) {
             this.player.setVolume(volumeSlider.value);
         }
     }

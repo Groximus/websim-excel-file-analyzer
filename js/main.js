@@ -17,25 +17,26 @@ window.resultsHandler = resultsHandler;
 window.fileProcessor = fileProcessor;
 window.audioController = audioController;
 
-document.addEventListener('DOMContentLoaded', function () {
+// Wait for DOM to be fully loaded before initializing
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize date display
     updateCurrentDate();
-    document.getElementById('currentDate').onclick = makeEditable;
+    const dateDisplay = document.getElementById('currentDate');
+    if (dateDisplay) {
+        dateDisplay.onclick = makeEditable;
+    }
     
-    const audio = document.getElementById('fireplaceAudio');
-    audio.volume = 0.5;
-    
-    const volumeSlider = document.getElementById('volumeSlider');
-    volumeSlider.addEventListener('input', function () {
-        const audio = document.getElementById('fireplaceAudio');
-        audio.volume = this.value / 100;
-    });
-    
+    // Initialize file input handler
     const fileInput = document.getElementById('fileInput');
-    fileInput.addEventListener('change', (event) => fileProcessor.handleFileUpload(event));
+    if (fileInput) {
+        fileInput.addEventListener('change', (event) => fileProcessor.handleFileUpload(event));
+    }
 });
 
 function makeEditable() {
     const dateDisplay = document.getElementById('currentDate');
+    if (!dateDisplay) return;
+    
     const currentValue = dateDisplay.textContent;
     
     const input = document.createElement('input');
