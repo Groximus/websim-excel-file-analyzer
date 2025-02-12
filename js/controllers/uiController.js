@@ -65,7 +65,8 @@ class UIController {
         progressContainer.style.display = 'none';
         resultsContainer.style.display = 'block';
         
-        this.highlightButtons();
+        // Add a small delay to ensure all elements are rendered
+        setTimeout(() => this.highlightButtons(), 100);
     }
 
     highlightButtons() {
@@ -73,9 +74,16 @@ class UIController {
         const orderBtn = document.querySelector('button[onclick="resultsHandler.orderByPriority()"]');
         const reportBtn = document.querySelector('.float-button[onclick="ui.showReport()"]');
         
-        duplicatesBtn.classList.add('blue-glow');
-        orderBtn.classList.add('blue-glow');
-        reportBtn.classList.add('blue-glow');
+        // Only add glow effect if the buttons exist
+        if (duplicatesBtn) {
+            duplicatesBtn.classList.add('blue-glow');
+        }
+        if (orderBtn) {
+            orderBtn.classList.add('blue-glow');
+        }
+        if (reportBtn) {
+            reportBtn.classList.add('blue-glow');
+        }
     }
 
     showReport() {
