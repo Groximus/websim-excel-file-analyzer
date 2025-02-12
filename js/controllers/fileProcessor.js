@@ -33,8 +33,8 @@ class FileProcessor {
     async analyzeFile() {
         if (!this.workbook) return;
         
-        audioController.playMusicIfNotPlaying();
-        const currentDateText = document.getElementById('currentDate').textContent;
+        await audioController.playMusicIfNotPlaying();
+        const currentDateText = document.getElementById('currentDate')?.textContent;
         const currentDate = parseDateValue(currentDateText);
         
         if (!currentDate) {

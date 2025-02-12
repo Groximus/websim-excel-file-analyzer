@@ -11,7 +11,8 @@ import { importStats } from '../models/stats.js';
 import { ui } from './uiController.js';
 
 class ResultsHandler {
-    copyResults() {
+    async copyResults() {
+        await audioController.playMusicIfNotPlaying();
         const resultsTable = document.getElementById('resultsTable');
         if (!resultsTable) return;
         
@@ -37,8 +38,8 @@ class ResultsHandler {
         });
     }
 
-    eliminateDuplicates() {
-        audioController.playMusicIfNotPlaying();
+    async eliminateDuplicates() {
+        await audioController.playMusicIfNotPlaying();
         const duplicatesButton = document.querySelector('button[onclick="resultsHandler.eliminateDuplicates()"]');
         if (duplicatesButton) {
             duplicatesButton.classList.remove('blue-glow');
@@ -79,8 +80,8 @@ class ResultsHandler {
         ui.updateTableWithDeduplicated(skuMap);
     }
 
-    orderByPriority() {
-        audioController.playMusicIfNotPlaying();
+    async orderByPriority() {
+        await audioController.playMusicIfNotPlaying();
         const orderButton = document.querySelector('button[onclick="resultsHandler.orderByPriority()"]');
         if (orderButton) {
             orderButton.classList.remove('blue-glow');

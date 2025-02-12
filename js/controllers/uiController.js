@@ -29,15 +29,16 @@ class UIController {
         });
     }
 
-    showProgress() {
+    async showProgress() {
+        await audioController.playMusicIfNotPlaying();
         const progressContainer = document.getElementById('progressContainer');
         const resultsContainer = document.getElementById('resultsContainer');
         const resultsTable = document.getElementById('resultsTable');
-        const tbody = resultsTable.querySelector('tbody');
+        const tbody = resultsTable?.querySelector('tbody');
         
-        progressContainer.style.display = 'block';
-        resultsContainer.style.display = 'none';
-        tbody.innerHTML = '';
+        if (progressContainer) progressContainer.style.display = 'block';
+        if (resultsContainer) resultsContainer.style.display = 'none';
+        if (tbody) tbody.innerHTML = '';
     }
 
     updateProgress(progress) {
@@ -86,13 +87,13 @@ class UIController {
         }
     }
 
-    showReport() {
+    async showReport() {
+        await audioController.playMusicIfNotPlaying();
         if (!this.reportModal || !this.reportContent) {
             console.error('Report modal elements not found');
             return;
         }
 
-        audioController.playMusicIfNotPlaying();
         const reportBtn = document.querySelector('.float-button[onclick="ui.showReport()"]');
         if (reportBtn) {
             reportBtn.classList.remove('blue-glow');
@@ -125,12 +126,12 @@ class UIController {
         this.reportModal.style.display = "block";
     }
 
-    showInstructions() {
+    async showInstructions() {
+        await audioController.playMusicIfNotPlaying();
         if (!this.instructionsModal) {
             console.error('Instructions modal element not found');
             return;
         }
-        audioController.playMusicIfNotPlaying();
         this.instructionsModal.style.display = "block";
     }
 
