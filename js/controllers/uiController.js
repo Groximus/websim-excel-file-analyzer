@@ -106,8 +106,11 @@ class UIController {
                 <ul>
         `;
         
+        // Only show sheets that have matches greater than 0
         for (let sheet in importStats.successful.bySheet) {
-            reportHTML += `<li>${sheet}: ${importStats.successful.bySheet[sheet]} rows</li>`;
+            if (importStats.successful.bySheet[sheet] > 0) {
+                reportHTML += `<li>${sheet}: ${importStats.successful.bySheet[sheet]} rows</li>`;
+            }
         }
         
         reportHTML += `
