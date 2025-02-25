@@ -12,52 +12,26 @@ import { updateCurrentDate } from './utils/dateUtils.js';
 import { audioController } from './controllers/audioController.js';
 
 // Make controllers globally available for HTML onclick handlers
-// Ensure these are defined before any HTML elements try to access them
 window.ui = ui;
 window.resultsHandler = resultsHandler;
 window.fileProcessor = fileProcessor;
 window.audioController = audioController;
 
-// Wait for DOM to be fully loaded before setting up event listeners
-document.addEventListener('DOMContentLoaded', function() {
-    // Re-assign global objects to ensure they're available
-    // This helps prevent timing issues where the HTML might try to access
-    // these objects before they're fully initialized
-    window.ui = ui;
-    window.resultsHandler = resultsHandler;
-    window.fileProcessor = fileProcessor;
-    window.audioController = audioController;
-    
+document.addEventListener('DOMContentLoaded', function () {
     updateCurrentDate();
+    document.getElementById('currentDate').onclick = makeEditable;
     
-    // Set up date click handler
-    const currentDate = document.getElementById('currentDate');
-    if (currentDate) {
-        currentDate.onclick = makeEditable;
-    }
-    
-    // Set up audio
     const audio = document.getElementById('fireplaceAudio');
-    if (audio) {
-        audio.volume = 0.5;
-    }
+    audio.volume = 0.5;
     
-    // Set up volume control
     const volumeSlider = document.getElementById('volumeSlider');
-    if (volumeSlider) {
-        volumeSlider.addEventListener('input', function() {
-            const audio = document.getElementById('fireplaceAudio');
-            if (audio) {
-                audio.volume = this.value / 100;
-            }
-        });
-    }
+    volumeSlider.addEventListener('input', function () {
+        const audio = document.getElementById('fireplaceAudio');
+        audio.volume = this.value / 100;
+    });
     
-    // Set up file input handler
     const fileInput = document.getElementById('fileInput');
-    if (fileInput) {
-        fileInput.addEventListener('change', (event) => fileProcessor.handleFileUpload(event));
-    }
+    fileInput.addEventListener('change', (event) => fileProcessor.handleFileUpload(event));
 });
 
 function makeEditable() {
@@ -100,6 +74,3 @@ function makeEditable() {
         }
     });
 }
-
-// Make these functions available globally
-window.makeEditable = makeEditable;

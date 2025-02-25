@@ -62,15 +62,15 @@ class FileProcessor {
                 
                 const startDate = parseDateValue(row['D']);
                 const endDate = parseDateValue(row['E']);
-                const promoValue = row['Y'];
+                const promoValue = row['Z'];
                 
                 if (startDate && endDate && currentDate >= startDate && currentDate <= endDate) {
                     if (promoValue) {
                         results.push({
                             sku: row['H'],
                             promociones: transformPromoValue(promoValue),
-                            promociones_comunidad: transformPromoValue(row['Z']),
-                            categories: getCategories(transformPromoValue(promoValue), transformPromoValue(row['Z']))
+                            promociones_comunidad: transformPromoValue(row['AA']),
+                            categories: getCategories(transformPromoValue(promoValue), transformPromoValue(row['AA']))
                         });
                         importStats.successful.bySheet[sheetName]++;
                         importStats.successful.total++;
