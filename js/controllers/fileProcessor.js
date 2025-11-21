@@ -10,7 +10,6 @@ import { transformPromoValue, getCategories } from '../utils/promoUtils.js';
 import { audioController } from './audioController.js';
 import { importStats } from '../models/stats.js';
 import { ui } from './uiController.js';
-import { promoPriority } from '../config/constants.js';
 
 class FileProcessor {
     constructor() {
@@ -63,26 +62,19 @@ class FileProcessor {
                 
                 const startDate = parseDateValue(row['A']);
                 const endDate = parseDateValue(row['B']);
-                const promoValue = row['D'];
+                const promoCellValue = row['D'];
+                const promoValue = promoCellValue != null ? String(promoCellValue).trim() : '';
                 
                 if (startDate && endDate && currentDate >= startDate && currentDate <= endDate) {
                     if (promoValue) {
                         const transformedPromo = transformPromoValue(promoValue);
-                        const normalizedPromoKey = String(transformedPromo).toUpperCase().trim();
-                        const isApprovedPromo = Object.prototype.hasOwnProperty.call(promoPriority, normalizedPromoKey);
-
-                        if (isApprovedPromo) {
-                            results.push({
-                                sku: row['C'],
-                                promociones: transformedPromo,
-                                categories: getCategories(transformedPromo)
-                            });
-                            importStats.successful.bySheet[sheetName]++;
-                            importStats.successful.total++;
-                        } else {
-                            // Promo value exists but is not in the approved list
-                            importStats.failed.noPromo++;
-                        }
+                        results.push({
+                            sku: row['C'],
+                            promociones: transformedPromo,
+                            categories: getCategories(transformedPromo)
+                        });
+                        importStats.successful.bySheet[sheetName]++;
+                        importStats.successful.total++;
                     } else {
                         importStats.failed.noPromo++;
                     }
