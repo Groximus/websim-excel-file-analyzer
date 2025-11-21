@@ -26,9 +26,6 @@ export function transformPromoValue(value) {
         '50% DTO.': '50%',
         '55% DTO.': '55%',
         '60% DTO.': '60%',
-        '5% DTO.': '5%',
-        '0.05': '5%',
-        '5%': '5%',
         '0.1': '10%',
         '0.15': '15%',
         '0.2': '20%',
@@ -59,13 +56,10 @@ export function transformPromoValue(value) {
     return value;
 }
 
-export function getCategories(promociones, promocionesComunidad) {
+export function getCategories(promociones) {
     let categories = [];
     if (String(promociones).toUpperCase().trim() === '2X1') {
         categories.push('default category/ofertas/especial 2x1');
-    }
-    if (promocionesComunidad && String(promocionesComunidad).trim()) {
-        categories.push('default category/comunidad central mas');
     }
     return categories.join(', ');
 }

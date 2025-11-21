@@ -56,23 +56,22 @@ class ResultsHandler {
         importStats.duplicates = 0;
         
         rows.forEach(row => {
-            if (!row.cells || row.cells.length < 3) return;
+            if (!row.cells || row.cells.length < 2) return;
             
             const sku = row.cells[0].textContent;
             const promo = row.cells[1].textContent;
-            const promoComunidad = row.cells[2].textContent;
             
             if (skuMap.has(sku)) {
                 importStats.duplicates++;
-                const [existingPromo, existingPromoComunidad] = skuMap.get(sku);
+                const existingPromo = skuMap.get(sku);
                 const existingPriority = promoPriority[existingPromo] || 0;
                 const newPriority = promoPriority[promo] || 0;
                 
                 if (newPriority > existingPriority) {
-                    skuMap.set(sku, [promo, promoComunidad]);
+                    skuMap.set(sku, promo);
                 }
             } else {
-                skuMap.set(sku, [promo, promoComunidad]);
+                skuMap.set(sku, promo);
             }
         });
         

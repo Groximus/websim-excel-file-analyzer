@@ -58,19 +58,19 @@ class FileProcessor {
             
             for (let i = 1; i < data.length; i++) {
                 const row = data[i];
-                if (!row['H']) continue;
+                if (!row['C']) continue;
                 
-                const startDate = parseDateValue(row['D']);
-                const endDate = parseDateValue(row['E']);
-                const promoValue = row['Y'];
+                const startDate = parseDateValue(row['A']);
+                const endDate = parseDateValue(row['B']);
+                const promoValue = row['D'];
                 
                 if (startDate && endDate && currentDate >= startDate && currentDate <= endDate) {
                     if (promoValue) {
+                        const transformedPromo = transformPromoValue(promoValue);
                         results.push({
-                            sku: row['H'],
-                            promociones: transformPromoValue(promoValue),
-                            promociones_comunidad: transformPromoValue(row['Z']),
-                            categories: getCategories(transformPromoValue(promoValue), transformPromoValue(row['Z']))
+                            sku: row['C'],
+                            promociones: transformedPromo,
+                            categories: getCategories(transformedPromo)
                         });
                         importStats.successful.bySheet[sheetName]++;
                         importStats.successful.total++;

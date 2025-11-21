@@ -56,7 +56,6 @@ class UIController {
             tr.innerHTML = `
                 <td>${result.sku || ''}</td>
                 <td>${result.promociones || ''}</td>
-                <td>${result.promociones_comunidad || ''}</td>
                 <td>${result.categories || ''}</td>
             `;
             tbody.appendChild(tr);
@@ -138,13 +137,12 @@ class UIController {
         const tbody = document.getElementById('resultsTable').querySelector('tbody');
         tbody.innerHTML = '';
         
-        skuMap.forEach(([promo, promoComunidad], sku) => {
+        skuMap.forEach((promo, sku) => {
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>${sku}</td>
                 <td>${promo}</td>
-                <td>${promoComunidad}</td>
-                <td>${getCategories(promo, promoComunidad)}</td>
+                <td>${getCategories(promo)}</td>
             `;
             tbody.appendChild(tr);
         });
